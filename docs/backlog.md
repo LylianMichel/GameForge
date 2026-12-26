@@ -2,17 +2,17 @@
 
 Le sprint S0 couvre neuf tickets GameForge Ultimate, du cadrage au premier contrôle CI. Le tableau est un relevé à l’ouverture de U-GAME-009 sur `dev` au commit `2f9c6db`. Les issues GitHub portent l’état courant.
 
-| Ticket | Livrable | Rôle | Prérequis | État au démarrage de U-GAME-009 |
-|---|---|---|---|---|
-| [U-GAME-001 · #1](https://github.com/LylianMichel/GameForge/issues/1) | Périmètre et scénario | DEV | Aucun | Intégré, clôturé |
-| [U-GAME-002 · #2](https://github.com/LylianMichel/GameForge/issues/2) | Outillage | DEV | #1 | Intégré, clôturé |
-| [U-GAME-003 · #3](https://github.com/LylianMichel/GameForge/issues/3) | Dépôt et licence | IA | #2 | Intégré, clôturé |
-| [U-GAME-004 · #4](https://github.com/LylianMichel/GameForge/issues/4) | Exercices sur fixtures | DEV | #3 | Intégré, clôturé |
-| [U-GAME-005 · #6](https://github.com/LylianMichel/GameForge/issues/6) | Squelette desktop | IA | #4 | Intégré, clôturé |
-| [U-GAME-006 · #7](https://github.com/LylianMichel/GameForge/issues/7) | Contrats v1 | Partagé | #6 | Intégré, clôturé |
-| [U-GAME-007 · #8](https://github.com/LylianMichel/GameForge/issues/8) | Cycle de tests | IA | #7 | Intégré, clôturé |
-| [U-GAME-008 · #9](https://github.com/LylianMichel/GameForge/issues/9) | Intégrations et fixtures | Partagé | #8 | Intégré, clôturé |
-| [U-GAME-009 · #10](https://github.com/LylianMichel/GameForge/issues/10) | CI, suivi S0 et revue | Partagé | #9 | En cours |
+| Ticket | Livrable | Rôle | Prérequis | État au démarrage de U-GAME-009 | PR |
+|---|---|---|---|---|---|
+| [U-GAME-001 · #1](https://github.com/LylianMichel/GameForge/issues/1) | Périmètre et scénario | DEV | Aucun | Intégré, clôturé | [#5](https://github.com/LylianMichel/GameForge/pull/5) |
+| [U-GAME-002 · #2](https://github.com/LylianMichel/GameForge/issues/2) | Outillage | DEV | #1 | Intégré, clôturé | [#44](https://github.com/LylianMichel/GameForge/pull/44) |
+| [U-GAME-003 · #3](https://github.com/LylianMichel/GameForge/issues/3) | Dépôt et licence | IA | #2 | Intégré, clôturé | [#45](https://github.com/LylianMichel/GameForge/pull/45) |
+| [U-GAME-004 · #4](https://github.com/LylianMichel/GameForge/issues/4) | Exercices sur fixtures | DEV | #3 | Intégré, clôturé | [#46](https://github.com/LylianMichel/GameForge/pull/46) |
+| [U-GAME-005 · #6](https://github.com/LylianMichel/GameForge/issues/6) | Squelette desktop | IA | #4 | Intégré, clôturé | [#47](https://github.com/LylianMichel/GameForge/pull/47) |
+| [U-GAME-006 · #7](https://github.com/LylianMichel/GameForge/issues/7) | Contrats v1 | Partagé | #6 | Intégré, clôturé | [#48](https://github.com/LylianMichel/GameForge/pull/48) |
+| [U-GAME-007 · #8](https://github.com/LylianMichel/GameForge/issues/8) | Cycle de tests | IA | #7 | Intégré, clôturé | [#49](https://github.com/LylianMichel/GameForge/pull/49) |
+| [U-GAME-008 · #9](https://github.com/LylianMichel/GameForge/issues/9) | Intégrations et fixtures | Partagé | #8 | Intégré, clôturé | [#50](https://github.com/LylianMichel/GameForge/pull/50) |
+| [U-GAME-009 · #10](https://github.com/LylianMichel/GameForge/issues/10) | CI, suivi S0 et revue | Partagé | #9 | En cours | [#51](https://github.com/LylianMichel/GameForge/pull/51) |
 
 Pour ces tickets S0, compter un livrable codé ou rédigé une fois son contenu complet dans une PR, intégré une fois sa présence vérifiée sur `dev`, et complètement validé une fois ses critères vérifiés et son issue clôturée. Le relevé initial est respectivement de **8/9**, **8/9** et **8/9**, soit **88,9 %** dans chaque catégorie. Le bilan de sprint se recalcule à partir des états courants et des preuves de recette.
 

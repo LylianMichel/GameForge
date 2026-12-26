@@ -25,9 +25,11 @@ jobs:
           - runner: windows-2025
             arch: x64
             target: x86_64-pc-windows-msvc
+            msvc_component: x86.x64
           - runner: windows-11-arm
             arch: arm64
             target: aarch64-pc-windows-msvc
+            msvc_component: ARM64
     env:
       RUSTUP_TOOLCHAIN: 1.100.1-${{ matrix.target }}
 
@@ -55,6 +57,23 @@ jobs:
           }
           $sdk >> $env:GITHUB_PATH
           rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component rustfmt,clippy --no-self-update
+
+      - name: Relever les versions de la VM
+        shell: pwsh
+        run: |
+          [Runtime.InteropServices.RuntimeInformation]::OSDescription
+          [Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+          node --version
+          rustc -vV
+          (Get-Command rc.exe).Source
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          if (Test-Path -LiteralPath $vswhere) {
+            & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.${{ matrix.msvc_component }} -property installationVersion
+          }
+          $roots = @('HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients', 'HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients')
+          $webView = Get-ChildItem -LiteralPath $roots -ErrorAction SilentlyContinue |
+            Get-ItemProperty | Where-Object { $_.name -match 'WebView2' }
+          if ($webView) { $webView | Select-Object name, pv } else { 'WebView2 non détecté dans ces clés' }
 
       - name: Installer les dépendances frontend
         working-directory: apps/desktop
