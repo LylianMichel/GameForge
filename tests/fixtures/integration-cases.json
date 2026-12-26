@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Cas synthétiques U-GAME-008, sans accès externe ni opération réelle.",
+  "cases": [
+    {
+      "id": "provider-unknown",
+      "setup": {
+        "integration": "mods",
+        "provider": "synthetic-unknown",
+        "registered": false
+      },
+      "expected": {
+        "outcome": "blocked_before_io",
+        "reason": "unknown_provider",
+        "externalCalls": 0,
+        "sideEffects": false
+      },
+      "fallback": "Afficher le fournisseur inconnu et proposer un import manuel autorisé."
+    },
+    {
+      "id": "provider-unauthorized",
+      "setup": {
+        "integration": "mods",
+        "provider": "synthetic-mods",
+        "registered": true,
+        "permissionGranted": false
+      },
+      "expected": {
+        "outcome": "blocked_before_io",
+        "reason": "provider_not_authorized",
+        "externalCalls": 0,
+        "sideEffects": false
+      },
+      "fallback": "Indiquer que les droits doivent être validés ; conserver la lecture locale."
+    },
+    {
+      "id": "provider-access-denied",
+      "setup": {
+        "integration": "mods",
+        "provider": "synthetic-mods",
+        "permissionGranted": true,
+        "simulatedResponse": { "status": 403 }
+      },
+      "expected": {
+        "outcome": "simulated_failure",
+        "reason": "access_denied",
+        "simulatedCalls": 1,
+        "externalCalls": 0,
+        "sideEffects": false
+      },
+      "fallback": "Signaler le refus sans nouvelle tentative automatique ; proposer un import manuel autorisé."
+    },
+    {
+      "id": "local-manifest-malformed",
+      "setup": {
+        "integration": "local_inventory",
+        "source": "synthetic-local",
+        "sourceAuthorized": true,
+        "manifestText": "{ \"schemaVersion\":"
+      },
+      "expected": {
+        "outcome": "simulated_failure",
+        "reason": "malformed_manifest",
+        "externalCalls": 0,
+        "importedItems": 0,
+        "sideEffects": false
+      },
+      "fallback": "Isoler cette source et permettre la saisie manuelle ; conserver les autres sources."
+    },
+    {
+      "id": "emulator-absent",
+      "setup": {
+        "integration": "retro",
+        "system": "nds",
+        "emulatorConfigured": false
+      },
+      "expected": {
+        "outcome": "blocked_before_io",
+        "reason": "emulator_unavailable",
+        "externalCalls": 0,
+        "launches": 0,
+        "sessionsCreated": 0,
+        "sideEffects": false
+      },
+      "fallback": "Afficher l’émulateur indisponible et proposer une configuration manuelle."
+    },
+    {
+      "id": "radar-rate-limited",
+      "setup": {
+        "integration": "radar",
+        "provider": "synthetic-radar",
+        "permissionGranted": true,
+        "region": "synthetic-region",
+        "simulatedResponse": { "status": 429 }
+      },
+      "expected": {
+        "outcome": "simulated_failure",
+        "reason": "rate_limited",
+        "simulatedCalls": 1,
+        "externalCalls": 0,
+        "offersCreated": 0,
+        "sideEffects": false
+      },
+      "fallback": "Afficher le quota atteint et conserver les offres en cache avec leur date, si présentes."
+    },
+    {
+      "id": "metadata-offline",
+      "setup": {
+        "integration": "metadata",
+        "provider": "synthetic-metadata",
+        "permissionGranted": true,
+        "networkAvailable": false,
+        "cachedTitle": "Jeu de test"
+      },
+      "expected": {
+        "outcome": "blocked_before_io",
+        "reason": "offline",
+        "externalCalls": 0,
+        "title": "Jeu de test",
+        "sideEffects": false
+      },
+      "fallback": "Afficher le titre local et une image générique ; signaler le mode hors ligne."
+    }
+  ]
+}
