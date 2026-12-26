@@ -16,4 +16,6 @@ Construire le frontend avec `npm run build` depuis `apps/desktop`. Ensuite, depu
 
 Pour produire l’exécutable ARM64 de développement sans installateur, lancer `npm run tauri build -- --debug --no-bundle --target aarch64-pc-windows-msvc` depuis `apps/desktop`.
 
+Exécuter les commandes natives depuis un terminal où les outils du SDK Windows ARM64 sont accessibles. Si `rc.exe` est introuvable, utiliser l’invite développeur MSVC ARM64 ou ajouter le dossier `bin/<version du SDK>/arm64` du SDK au `PATH` du terminal courant.
+
 Les contributions suivent une branche par ticket et une PR vers `dev`. Les preuves de recette sont consignées avec le ticket correspondant.
