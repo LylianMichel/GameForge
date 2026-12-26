@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev]
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  windows:
+    name: Windows (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-2025
+            arch: x64
+            target: x86_64-pc-windows-msvc
+          - runner: windows-11-arm
+            arch: arm64
+            target: aarch64-pc-windows-msvc
+    env:
+      RUSTUP_TOOLCHAIN: 1.100.1-${{ matrix.target }}
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22.18.0'
+          architecture: ${{ matrix.arch }}
+          package-manager-cache: false
+
+      - name: Préparer Rust et le SDK Windows
+        shell: pwsh
+        run: |
+          $arch = '${{ matrix.arch }}'
+          if ([Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne $arch) {
+            throw "Architecture Windows attendue : $arch"
+          }
+          $sdk = "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.0.26100.0\$arch"
+          if (-not (Test-Path -LiteralPath "$sdk\rc.exe" -PathType Leaf)) {
+            throw "rc.exe introuvable dans $sdk"
+          }
+          $sdk >> $env:GITHUB_PATH
+          rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component rustfmt,clippy --no-self-update
+
+      - name: Installer les dépendances frontend
+        working-directory: apps/desktop
+        run: npm.cmd ci --no-audit --no-fund
+
+      - name: Vérifier les contrats et compiler le frontend
+        shell: pwsh
+        run: ./scripts/Test-Contracts.ps1 -Architecture ${{ matrix.arch }}
+
+      - name: Compiler Tauri avec le frontend intégré
+        run: cargo build --locked -p gameforge-desktop --target ${{ matrix.target }} --features custom-protocol

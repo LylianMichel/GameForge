@@ -1,0 +1,29 @@
+# Suivi du sprint 0
+
+Le sprint S0 couvre neuf tickets GameForge Ultimate, du cadrage au premier contrôle CI. Le tableau est un relevé à l’ouverture de U-GAME-009 sur `dev` au commit `2f9c6db`. Les issues GitHub portent l’état courant.
+
+| Ticket | Livrable | Rôle | Prérequis | État au démarrage de U-GAME-009 |
+|---|---|---|---|---|
+| [U-GAME-001 · #1](https://github.com/LylianMichel/GameForge/issues/1) | Périmètre et scénario | DEV | Aucun | Intégré, clôturé |
+| [U-GAME-002 · #2](https://github.com/LylianMichel/GameForge/issues/2) | Outillage | DEV | #1 | Intégré, clôturé |
+| [U-GAME-003 · #3](https://github.com/LylianMichel/GameForge/issues/3) | Dépôt et licence | IA | #2 | Intégré, clôturé |
+| [U-GAME-004 · #4](https://github.com/LylianMichel/GameForge/issues/4) | Exercices sur fixtures | DEV | #3 | Intégré, clôturé |
+| [U-GAME-005 · #6](https://github.com/LylianMichel/GameForge/issues/6) | Squelette desktop | IA | #4 | Intégré, clôturé |
+| [U-GAME-006 · #7](https://github.com/LylianMichel/GameForge/issues/7) | Contrats v1 | Partagé | #6 | Intégré, clôturé |
+| [U-GAME-007 · #8](https://github.com/LylianMichel/GameForge/issues/8) | Cycle de tests | IA | #7 | Intégré, clôturé |
+| [U-GAME-008 · #9](https://github.com/LylianMichel/GameForge/issues/9) | Intégrations et fixtures | Partagé | #8 | Intégré, clôturé |
+| [U-GAME-009 · #10](https://github.com/LylianMichel/GameForge/issues/10) | CI, suivi S0 et revue | Partagé | #9 | En cours |
+
+Pour ces tickets S0, compter un livrable codé ou rédigé une fois son contenu complet dans une PR, intégré une fois sa présence vérifiée sur `dev`, et complètement validé une fois ses critères vérifiés et son issue clôturée. Le relevé initial est respectivement de **8/9**, **8/9** et **8/9**, soit **88,9 %** dans chaque catégorie. Le bilan de sprint se recalcule à partir des états courants et des preuves de recette.
+
+## Suivi GitHub
+
+Les neuf issues sont assignées à LylianMichel, de priorité P0 dans la roadmap, avec module et rôle IA, DEV ou partagé renseignés dans leur description. Le jalon à créer est **S0 — Socle GameForge Ultimate**. Prévoir des labels réutilisables de sprint, priorité et module selon les capacités du dépôt. Le tableau ci-dessus reste utilisable tant que le jalon et le tableau GitHub ne sont pas configurés.
+
+Chaque ticket actif a sa branche et sa PR vers `dev`. Consigner les dépendances, le SHA revu, les résultats CI et les limites dans la PR. L’intégration demande le diff vérifié sur l’état courant de `dev`, les checks applicables et une revue indépendante. La PR `dev → main` attend la validation du sprint et l’accord du développeur.
+
+## Vérification de la CI
+
+Le workflow vérifie les contrats, le frontend et la compilation desktop sur les cibles de la matrice. Une VM GitHub atteste les étapes exécutées dans son environnement. Les recettes sur machine physique, les captures de l’interface, l’installation et les appels vers des fournisseurs font l’objet de preuves séparées.
+
+Pour chaque cible, relever le SHA ou merge ref testé, la version de l’image, les versions Rust et Node, les étapes et leur conclusion. Lancer un contrôle négatif sur une branche ou PR de recette isolée, relever le check rouge et son log, puis vérifier un run vert sur la version saine. Conserver les liens des runs dans #10 et dans la PR. Le prochain shell, [U-GAME-010 · #11](https://github.com/LylianMichel/GameForge/issues/11), attend l’intégration de #10 et la maquette approuvée.
