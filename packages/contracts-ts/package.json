@@ -1,0 +1,11 @@
+{
+  "name": "@gameforge/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "scripts": {
+    "test": "node --test contracts.test.mjs",
+    "typecheck": "node ../../apps/desktop/node_modules/typescript/bin/tsc -p ."
+  }
+}

@@ -1,0 +1,208 @@
+{
+  "cases": [
+    {
+      "name": "manifest-v1",
+      "input": {
+        "schemaVersion": 1,
+        "id": "retro-forge",
+        "version": "0.1.0",
+        "minCoreVersion": "0.0.0",
+        "capabilities": [
+          "catalog.read",
+          "storage.read",
+          "launch.request"
+        ]
+      }
+    },
+    {
+      "name": "empty-capabilities",
+      "input": {
+        "schemaVersion": 1,
+        "id": "radar",
+        "version": "0.1.0",
+        "minCoreVersion": "0.0.0",
+        "capabilities": []
+      }
+    },
+    {
+      "name": "version-boundary",
+      "input": {
+        "schemaVersion": 1,
+        "id": "retro-forge",
+        "version": "4294967295.0.0",
+        "minCoreVersion": "0.0.0",
+        "capabilities": [
+          "catalog.read",
+          "storage.read",
+          "launch.request"
+        ]
+      }
+    },
+    {
+      "name": "unknown-schema-before-v1-validation",
+      "input": {
+        "schemaVersion": 2
+      },
+      "expectedError": "unsupported_schema_version"
+    },
+    {
+      "name": "negative-schema",
+      "input": {
+        "schemaVersion": -1,
+        "id": "retro-forge",
+        "version": "0.1.0",
+        "minCoreVersion": "0.0.0",
+        "capabilities": [
+          "catalog.read",
+          "storage.read",
+          "launch.request"
+        ]
+      },
+      "expectedError": "invalid_manifest"
+    },
+    {
+      "name": "fractional-schema",
+      "input": {
+        "schemaVersion": 1.5,
+        "id": "retro-forge",
+        "version": "0.1.0",
+        "minCoreVersion": "0.0.0",
+        "capabilities": [
+          "catalog.read",
+          "storage.read",
+          "launch.request"
+        ]
+      },
+      "expectedError": "invalid_manifest"
+    },
+    {
+      "name": "missing-field",
+      "input": {
+        "schemaVersion": 1,
+        "id": "retro"
+      },
+      "expectedError": "invalid_manifest"
+    },
+    {
+      "name": "extra-field",
+      "input": {
+        "schemaVersion": 1,
+        "id": "retro-forge",
+        "version": "0.1.0",
+        "minCoreVersion": "0.0.0",
+        "capabilities": [
+          "catalog.read",
+          "storage.read",
+          "launch.request"
+        ],
+        "grantAutomatically": true
+      },
+      "expectedError": "invalid_manifest"
+    },
+    {
+      "name": "non-object",
+      "input": [],
+      "expectedError": "invalid_manifest"
+    },
+    {
+      "name": "wrong-capability-type",
+      "input": {
+        "schemaVersion": 1,
+        "id": "retro-forge",
+        "version": "0.1.0",
+        "minCoreVersion": "0.0.0",
+        "capabilities": [
+          null
+        ]
+      },
+      "expectedError": "invalid_manifest"
+    },
+    {
+      "name": "invalid-id",
+      "input": {
+        "schemaVersion": 1,
+        "id": "../retro",
+        "version": "0.1.0",
+        "minCoreVersion": "0.0.0",
+        "capabilities": [
+          "catalog.read",
+          "storage.read",
+          "launch.request"
+        ]
+      },
+      "expectedError": "invalid_module_id"
+    },
+    {
+      "name": "invalid-version-leading-zero",
+      "input": {
+        "schemaVersion": 1,
+        "id": "retro-forge",
+        "version": "01.0.0",
+        "minCoreVersion": "0.0.0",
+        "capabilities": [
+          "catalog.read",
+          "storage.read",
+          "launch.request"
+        ]
+      },
+      "expectedError": "invalid_version"
+    },
+    {
+      "name": "invalid-minimum-version",
+      "input": {
+        "schemaVersion": 1,
+        "id": "retro-forge",
+        "version": "0.1.0",
+        "minCoreVersion": "1.0.0-preview",
+        "capabilities": [
+          "catalog.read",
+          "storage.read",
+          "launch.request"
+        ]
+      },
+      "expectedError": "invalid_version"
+    },
+    {
+      "name": "version-overflow",
+      "input": {
+        "schemaVersion": 1,
+        "id": "retro-forge",
+        "version": "4294967296.0.0",
+        "minCoreVersion": "0.0.0",
+        "capabilities": [
+          "catalog.read",
+          "storage.read",
+          "launch.request"
+        ]
+      },
+      "expectedError": "invalid_version"
+    },
+    {
+      "name": "unknown-capability",
+      "input": {
+        "schemaVersion": 1,
+        "id": "retro-forge",
+        "version": "0.1.0",
+        "minCoreVersion": "0.0.0",
+        "capabilities": [
+          "filesystem.any"
+        ]
+      },
+      "expectedError": "unknown_capability"
+    },
+    {
+      "name": "duplicate-capability",
+      "input": {
+        "schemaVersion": 1,
+        "id": "retro-forge",
+        "version": "0.1.0",
+        "minCoreVersion": "0.0.0",
+        "capabilities": [
+          "storage.read",
+          "storage.read"
+        ]
+      },
+      "expectedError": "duplicate_capability"
+    }
+  ]
+}
