@@ -1,0 +1,15 @@
+# Rust and frontend build outputs
+target/
+node_modules/
+dist/
+coverage/
+
+# Local environment and Windows files
+.env
+.env.*
+!.env.example
+Thumbs.db
+Desktop.ini
+
+# Local logs
+*.log
