@@ -83,5 +83,8 @@ jobs:
         shell: pwsh
         run: ./scripts/Test-Contracts.ps1 -Architecture ${{ matrix.arch }}
 
+      - name: Vérifier les fixtures du catalogue
+        run: node --test tests/catalog-shell/catalogFixtures.test.mjs
+
       - name: Compiler Tauri avec le frontend intégré
         run: cargo build --locked -p gameforge-desktop --target ${{ matrix.target }} --features custom-protocol

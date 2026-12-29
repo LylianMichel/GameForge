@@ -1,14 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-
-function App() {
-  return (
-    <main>
-      <h1>GameForge</h1>
-      <p>Squelette de l’application de bureau.</p>
-    </main>
-  )
-}
+import { App } from './App'
+import './shell.css'
 
 const root = document.getElementById('root')
 

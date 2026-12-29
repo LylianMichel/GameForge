@@ -12,7 +12,11 @@
   "app": {
     "windows": [
       {
-        "title": "GameForge Ultimate"
+        "title": "GameForge Ultimate",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 640,
+        "minHeight": 480
       }
     ]
   },
