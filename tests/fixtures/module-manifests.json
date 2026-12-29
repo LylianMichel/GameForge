@@ -2,6 +2,7 @@
   "cases": [
     {
       "name": "manifest-v1",
+      "expectedError": "invalid_manifest",
       "input": {
         "schemaVersion": 1,
         "id": "retro-forge",
