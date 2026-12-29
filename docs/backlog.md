@@ -18,7 +18,7 @@ Pour ces tickets S0, compter un livrable codé ou rédigé une fois son contenu 
 
 ## Suivi GitHub
 
-Les neuf issues sont assignées à LylianMichel, de priorité P0 dans la roadmap, avec module et rôle IA, DEV ou partagé renseignés dans leur description. Le jalon à créer est **S0 — Socle GameForge Ultimate**. Prévoir des labels réutilisables de sprint, priorité et module selon les capacités du dépôt. Le tableau ci-dessus reste utilisable tant que le jalon et le tableau GitHub ne sont pas configurés.
+Les neuf issues sont assignées à LylianMichel, de priorité P0 dans la roadmap, avec module et rôle IA, DEV ou partagé renseignés dans leur description. Le [jalon S0 — Socle GameForge Ultimate](https://github.com/LylianMichel/GameForge/milestone/1) regroupe les neuf issues et la PR de CI. Les labels communs sont `sprint:S0`, `priority:P0` et `module:socle`.
 
 Chaque ticket actif a sa branche et sa PR vers `dev`. Consigner les dépendances, le SHA revu, les résultats CI et les limites dans la PR. L’intégration demande le diff vérifié sur l’état courant de `dev`, les checks applicables et une revue indépendante. La PR `dev → main` attend la validation du sprint et l’accord du développeur.
 
@@ -26,4 +26,4 @@ Chaque ticket actif a sa branche et sa PR vers `dev`. Consigner les dépendances
 
 Le workflow vérifie les contrats, le frontend et la compilation desktop sur les cibles de la matrice. Une VM GitHub atteste les étapes exécutées dans son environnement. Les recettes sur machine physique, les captures de l’interface, l’installation et les appels vers des fournisseurs font l’objet de preuves séparées.
 
-Pour chaque cible, relever le SHA ou merge ref testé, la version de l’image, les versions Rust et Node, les étapes et leur conclusion. Lancer un contrôle négatif sur une branche ou PR de recette isolée, relever le check rouge et son log, puis vérifier un run vert sur la version saine. Conserver les liens des runs dans #10 et dans la PR. Le prochain shell, [U-GAME-010 · #11](https://github.com/LylianMichel/GameForge/issues/11), attend l’intégration de #10 et la maquette approuvée.
+Pour chaque cible, relever le SHA ou merge ref testé, la version de l’image, les versions Rust et Node, les étapes et leur conclusion. Sur la PR brouillon #51, la modification temporaire d’une attente de fixture a déclenché [un échec sur les deux cibles](https://github.com/LylianMichel/GameForge/actions/runs/52623918875). La fixture originale a été restaurée à l’identique. Le run de référence avant cet essai a réussi sur [Windows x64 et ARM64](https://github.com/LylianMichel/GameForge/actions/runs/52009987498). Conserver les liens des runs dans #10 et dans la PR. Le prochain shell, [U-GAME-010 · #11](https://github.com/LylianMichel/GameForge/issues/11), attend l’intégration de #10 et la maquette approuvée.
