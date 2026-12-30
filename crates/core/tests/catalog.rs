@@ -137,13 +137,13 @@ fn migration_rolls_back_on_conflict_and_refuses_newer_schema() {
         db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
             .unwrap()
     };
-    assert_eq!(version(), 2);
-    db.execute_batch("PRAGMA user_version = 3").unwrap();
+    assert_eq!(version(), 3);
+    db.execute_batch("PRAGMA user_version = 4").unwrap();
     assert!(matches!(
         CatalogRepository::open(&path),
         Err(CatalogError::Storage)
     ));
-    assert_eq!(version(), 3);
+    assert_eq!(version(), 4);
 }
 
 fn imported(native_id: &str, title: &str, path: &Path) -> ImportedGame {
@@ -182,7 +182,7 @@ fn migrates_version_one_and_keeps_manual_records_editable() {
     assert_eq!(
         db.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
             .unwrap(),
-        2
+        3
     );
     let manual = repo.list().unwrap().pop().unwrap();
     assert_eq!(manual.id, "old-game");

@@ -11,6 +11,9 @@ fn main() {
             catalog::catalog_create,
             catalog::catalog_update,
             catalog::catalog_delete,
+            catalog::catalog_link_groups,
+            catalog::catalog_unlink_identity,
+            catalog::catalog_relocate,
             inventory::inventory_scan,
             inventory::inventory_import
         ])

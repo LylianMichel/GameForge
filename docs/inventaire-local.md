@@ -11,7 +11,15 @@ Les manifestes sont des formats internes aux clients. Une installation détecté
 
 L’application lit des manifestes locaux et vérifie l’existence des dossiers. Elle ne suit pas les points de réanalyse, ne lit pas le contenu des exécutables et n’écrit pas dans les dossiers. Aucun compte n’est requis. Les manifestes UTF-8 sont plafonnés à 512 Kio par fichier, avec des limites de parcours par dossier. Les entrées invalides ou inaccessibles produisent un résultat partiel et les autres restent visibles. Les chemins d’installation restent dans le rapport local.
 
-Après l’analyse, **Importer dans le catalogue** enregistre les titres affichés dans la base locale. La fiche conserve la plateforme, l’identifiant natif et le dossier d’installation. L’AppID issu de Steam permet d’afficher la jaquette officielle. Le même identifiant de plateforme dans le même dossier ne crée pas de deuxième fiche. Un résultat partiel ne supprime aucune fiche existante. Les ajouts manuels restent disponibles et les rapprochements entre plateformes font l’objet de U-GAME-013.
+Après l’analyse, **Importer dans le catalogue** enregistre les titres affichés dans la base locale. La fiche conserve la plateforme, l’identifiant natif et le dossier d’installation. L’AppID issu de Steam permet d’afficher la jaquette officielle. Le même identifiant de plateforme dans le même dossier ne crée pas de deuxième installation. Un résultat partiel ne supprime aucune fiche existante. L’ajout manuel reste disponible lorsqu’un client ou un manifeste est indisponible.
+
+## Identité et déplacement
+
+U-GAME-013 ([ticket #14](https://github.com/LylianMichel/GameForge/issues/14)) affiche ensemble les installations portant le même identifiant au sein d’une plateforme. Un ajout manuel avec un AppID Steam explicite utilise la même identité que l’entrée Steam correspondante. Le nom sert à signaler une collision entre fiches distinctes. Les titres homonymes peuvent rester séparés.
+
+Dans le détail d’un jeu, associer explicitement sa fiche à celle de l’autre plateforme pour obtenir une seule carte. Chaque installation conserve sa source et son chemin, et l’association peut être défaite par identité.
+
+Pour une installation déplacée, analyser le nouvel emplacement puis l’importer. Dans la fiche du jeu, choisir l’ancien et le nouveau chemin avant de confirmer le remplacement dans le catalogue. Le catalogue garde l’identifiant de l’ancienne entrée avec le nouvel emplacement. Le choix reste manuel, car la présence du même identifiant dans une autre bibliothèque peut correspondre à une seconde installation. Le remplacement ne déplace aucun fichier.
 
 ## Recette
 

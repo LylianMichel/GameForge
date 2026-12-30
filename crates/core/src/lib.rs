@@ -1,9 +1,12 @@
+mod identity;
 mod validation;
 
-use rusqlite::{params, Connection, TransactionBehavior};
+use rusqlite::{params, Connection, Row, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use uuid::Uuid;
+
+pub use identity::CatalogGroup;
 
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -13,7 +16,7 @@ pub struct CatalogInput {
     pub steam_app_id: Option<u32>,
 }
 
-#[derive(Deserialize, Serialize, PartialEq, Eq, Clone)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogGame {
     pub id: String,
@@ -53,6 +56,7 @@ pub enum CatalogError {
     InvalidSteamAppId,
     DuplicatePath,
     NotFound,
+    IdentityConflict,
     Storage,
 }
 
@@ -64,6 +68,7 @@ impl CatalogError {
             Self::InvalidSteamAppId => "invalid_steam_app_id",
             Self::DuplicatePath => "duplicate_path",
             Self::NotFound => "not_found",
+            Self::IdentityConflict => "identity_conflict",
             Self::Storage => "storage_error",
         }
     }
@@ -84,8 +89,8 @@ impl CatalogRepository {
         let mut db = Connection::open(path)?;
         db.pragma_update(None, "foreign_keys", true)?;
         match db.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))? {
-            2 => return Ok(Self { db }),
-            0 | 1 => (),
+            3 => return Ok(Self { db }),
+            0..=2 => (),
             _ => return Err(CatalogError::Storage),
         }
 
@@ -94,12 +99,17 @@ impl CatalogRepository {
         let version = tx.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))?;
         match version {
             0 => tx.execute_batch(include_str!("../../../migrations/core/001_catalog.sql"))?,
-            1 | 2 => (),
+            1..=3 => (),
             _ => return Err(CatalogError::Storage),
         }
         if version < 2 {
             tx.execute_batch(include_str!(
                 "../../../migrations/core/002_imported_games.sql"
+            ))?;
+        }
+        if version < 3 {
+            tx.execute_batch(include_str!(
+                "../../../migrations/core/003_catalog_identities.sql"
             ))?;
         }
         tx.commit()?;
@@ -109,35 +119,10 @@ impl CatalogRepository {
     pub fn list(&self) -> Result<Vec<CatalogGame>, CatalogError> {
         let mut stmt = self.db.prepare(
             "SELECT id, title, executable_path, steam_app_id, install_path, source, native_id
-             FROM (
-                 SELECT g.id, g.title, i.executable_path, g.steam_app_id,
-                        NULL AS install_path, 'manual' AS source, NULL AS native_id
-                 FROM games g JOIN installations i ON i.game_id = g.id
-                 UNION ALL
-                 SELECT id, title, NULL,
-                        CASE WHEN source = 'steam' THEN CAST(native_id AS INTEGER) END,
-                        install_path, source, native_id
-                 FROM imported_games
-             )
+             FROM catalog_entries
              ORDER BY title COLLATE NOCASE, id",
         )?;
-        let rows = stmt.query_map([], |row| {
-            let source = match row.get::<_, String>(5)?.as_str() {
-                "manual" => CatalogSource::Manual,
-                "steam" => CatalogSource::Steam,
-                "epic" => CatalogSource::Epic,
-                _ => return Err(rusqlite::Error::InvalidQuery),
-            };
-            Ok(CatalogGame {
-                id: row.get(0)?,
-                title: row.get(1)?,
-                executable_path: row.get(2)?,
-                steam_app_id: row.get(3)?,
-                install_path: row.get(4)?,
-                source,
-                native_id: row.get(6)?,
-            })
-        })?;
+        let rows = stmt.query_map([], read_game)?;
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
@@ -167,7 +152,10 @@ impl CatalogRepository {
 
     pub fn update(&mut self, id: &str, input: CatalogInput) -> Result<CatalogGame, CatalogError> {
         let (game, key) = validation::validate(id.to_owned(), input)?;
-        let tx = self.db.transaction()?;
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let old_identity = identity::entry_identity(&tx, id)?;
         if tx.execute(
             "UPDATE games SET title = ?2, steam_app_id = ?3 WHERE id = ?1",
             params![game.id, game.title, game.steam_app_id],
@@ -181,16 +169,25 @@ impl CatalogRepository {
         )? == 0 {
             return Err(CatalogError::DuplicatePath);
         }
+        if let Some(old_identity) = old_identity {
+            identity::prune_unused_link(&tx, &old_identity)?;
+        }
         tx.commit()?;
         Ok(game)
     }
 
     pub fn delete(&mut self, id: &str) -> Result<(), CatalogError> {
-        let tx = self.db.transaction()?;
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let old_identity = identity::entry_identity(&tx, id)?;
         if tx.execute("DELETE FROM games WHERE id = ?1", [id])? == 0
             && tx.execute("DELETE FROM imported_games WHERE id = ?1", [id])? == 0
         {
             return Err(CatalogError::NotFound);
+        }
+        if let Some(old_identity) = old_identity {
+            identity::prune_unused_link(&tx, &old_identity)?;
         }
         tx.commit()?;
         Ok(())
@@ -211,7 +208,12 @@ impl CatalogRepository {
         {
             let mut insert = tx.prepare(
                 "INSERT INTO imported_games (id, source, native_id, title, install_path)
-                 VALUES (?1, ?2, ?3, ?4, ?5)
+                 SELECT ?1, ?2, ?3, ?4, ?5
+                 WHERE ?2 != 'steam' OR NOT EXISTS (
+                     SELECT 1 FROM imported_games
+                     WHERE source = 'steam' AND install_path = ?5
+                           AND CAST(native_id AS INTEGER) = CAST(?3 AS INTEGER)
+                 )
                  ON CONFLICT(source, native_id, install_path) DO NOTHING",
             )?;
             for game in games {
@@ -231,4 +233,22 @@ impl CatalogRepository {
             already_present: games.len() - added,
         })
     }
+}
+
+fn read_game(row: &Row<'_>) -> rusqlite::Result<CatalogGame> {
+    let source = match row.get::<_, String>(5)?.as_str() {
+        "manual" => CatalogSource::Manual,
+        "steam" => CatalogSource::Steam,
+        "epic" => CatalogSource::Epic,
+        _ => return Err(rusqlite::Error::InvalidQuery),
+    };
+    Ok(CatalogGame {
+        id: row.get(0)?,
+        title: row.get(1)?,
+        executable_path: row.get(2)?,
+        steam_app_id: row.get(3)?,
+        install_path: row.get(4)?,
+        source,
+        native_id: row.get(6)?,
+    })
 }
