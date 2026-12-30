@@ -16,6 +16,7 @@ const pages = [
 ] as const
 const themes = ['Midnight', 'Paper', 'OLED'] as const
 const views = ['Poster Wall', 'Compact', 'Liste', 'Plateformes'] as const
+const platformLabels = { manual: 'Manuel', steam: 'Steam', epic: 'Epic Games' } as const
 const filters = [
   { name: 'Tous', criteria: {}, count: 'total' },
   { name: 'Installés', criteria: { installed: true }, count: 'installed' },
@@ -37,7 +38,7 @@ const fixture = !desktop && ['ready', 'empty', 'error', 'unavailable'].some(name
   : undefined
 
 function platformOf(game: Game) {
-  return 'platform' in game ? game.platform : 'Manuel'
+  return 'platform' in game ? game.platform : platformLabels[game.source]
 }
 
 function searchKey(value: string) {
@@ -124,7 +125,8 @@ export function App() {
   const visible = fixture
     ? filterCatalogGames(subset, filter.criteria)
     : localGames.filter(game => searchKey(game.title).includes(searchKey(search)))
-  const manualGame = preview && preview !== 'add' && 'executablePath' in preview ? preview : undefined
+  const catalogGame = preview && preview !== 'add' && 'source' in preview ? preview : undefined
+  const manualGame = catalogGame?.source === 'manual' ? catalogGame : undefined
   const adding = preview === 'add'
   const editing = adding || dialogMode === 'edit'
 
@@ -251,13 +253,13 @@ export function App() {
   }
 
   async function deleteGame() {
-    if (!desktop || pending || !manualGame) return
+    if (!desktop || pending || !catalogGame) return
     setPending(true)
     setMutationError('')
     setFeedback('')
     try {
-      await localCatalog.delete(manualGame.id)
-      setLocalGames(games => games.filter(game => game.id !== manualGame.id))
+      await localCatalog.delete(catalogGame.id)
+      setLocalGames(games => games.filter(game => game.id !== catalogGame.id))
       setFeedback('Jeu supprimé.')
       trigger.current = null
       dialog.current?.close()
@@ -362,7 +364,7 @@ export function App() {
             : 'Bibliothèque vide.'}</p>
         ) : !library ? (
           <section className="notice">
-            <h2>{fixture ? 'Favoris' : 'Jeux manuels'}</h2>
+            <h2>{fixture ? 'Favoris' : 'Jeux du catalogue'}</h2>
             <GameGrid games={fixture ? filterCatalogGames(fixture.games, { favorite: true }) : localGames}
               view="Poster Wall" open={openPreview} />
             <a className="outlined" href="#library" onClick={reset}>Voir la bibliothèque</a>
@@ -411,7 +413,10 @@ export function App() {
         <span>{fixture ? 'Données de démonstration (simulées)' : desktop ? 'Catalogue local' : 'Aperçu web'}</span>
       </footer>
 
-      {inventoryOpen && <Inventory onClose={() => {
+      {inventoryOpen && <Inventory onImported={() => {
+        setLoadState('loading')
+        setLoadAttempt(attempt => attempt + 1)
+      }} onClose={() => {
         setInventoryOpen(false)
         inventoryTrigger.current?.focus({ preventScroll: true })
       }} />}
@@ -430,7 +435,7 @@ export function App() {
                   <input name="title" defaultValue={manualGame?.title} required disabled={pending} />
                 </label>
                 <label>Chemin de l’exécutable
-                  <input name="executablePath" defaultValue={manualGame?.executablePath}
+                  <input name="executablePath" defaultValue={manualGame?.executablePath ?? ''}
                     required disabled={pending} spellCheck={false} />
                 </label>
                 <label>Identifiant Steam (facultatif)
@@ -446,9 +451,9 @@ export function App() {
                     adding ? dialog.current?.close() : changeDialogMode('details')}>Annuler</button>
                 </div>
               </form>
-            ) : dialogMode === 'delete' && manualGame ? (
+            ) : dialogMode === 'delete' && catalogGame ? (
               <>
-                <p>Supprimer « {manualGame.title} » du catalogue ?</p>
+                <p>Supprimer « {catalogGame.title} » du catalogue ?</p>
                 {mutationError && <p className="warning form-error" role="alert">{mutationError}</p>}
                 <div className="dialog-actions">
                   <button className="outlined" disabled={pending} onClick={() => changeDialogMode('details')}>
@@ -468,17 +473,27 @@ export function App() {
               </>
             ) : (
               <>
-                <p>Manuel</p>
+                <p>{platformOf(preview)}</p>
                 <dl className="game-details">
-                  <dt>Chemin de l’exécutable</dt>
-                  <dd>{preview.executablePath}</dd>
-                  {preview.steamAppId != null && <>
+                  {preview.executablePath && <>
+                    <dt>Chemin de l’exécutable</dt>
+                    <dd>{preview.executablePath}</dd>
+                  </>}
+                  {preview.installPath && <>
+                    <dt>Dossier d’installation</dt>
+                    <dd>{preview.installPath}</dd>
+                  </>}
+                  {preview.nativeId != null && <>
+                    <dt>Identifiant {platformOf(preview)}</dt>
+                    <dd>{preview.nativeId}</dd>
+                  </>}
+                  {preview.nativeId == null && preview.steamAppId != null && <>
                     <dt>Identifiant Steam</dt>
                     <dd>{preview.steamAppId}</dd>
                   </>}
                 </dl>
                 <div className="dialog-actions">
-                  <button className="outlined" onClick={() => changeDialogMode('edit')}>Modifier</button>
+                  {manualGame && <button className="outlined" onClick={() => changeDialogMode('edit')}>Modifier</button>}
                   <button className="outlined destructive" onClick={() => changeDialogMode('delete')}>Supprimer</button>
                 </div>
               </>

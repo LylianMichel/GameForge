@@ -1,4 +1,4 @@
-use super::{CatalogError, CatalogGame, CatalogInput};
+use super::{CatalogError, CatalogGame, CatalogInput, CatalogSource, ImportedGame};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -7,7 +7,7 @@ pub(super) fn validate(
     input: CatalogInput,
 ) -> Result<(CatalogGame, String), CatalogError> {
     let title = input.title.trim();
-    if title.is_empty() || title.chars().any(char::is_control) {
+    if !valid_text(title) {
         return Err(CatalogError::InvalidTitle);
     }
     if input.steam_app_id == Some(0) {
@@ -49,11 +49,40 @@ pub(super) fn validate(
         CatalogGame {
             id,
             title: title.to_owned(),
-            executable_path: input.executable_path,
+            executable_path: Some(input.executable_path),
             steam_app_id: input.steam_app_id,
+            install_path: None,
+            source: CatalogSource::Manual,
+            native_id: None,
         },
         key,
     ))
+}
+
+pub(super) fn validate_import(
+    source: CatalogSource,
+    game: &ImportedGame,
+) -> Result<(), CatalogError> {
+    if !valid_text(game.title.trim()) {
+        return Err(CatalogError::InvalidTitle);
+    }
+    if !valid_text(&game.install_path) {
+        return Err(CatalogError::InvalidPath);
+    }
+    if source == CatalogSource::Steam {
+        if !game.native_id.bytes().all(|byte| byte.is_ascii_digit())
+            || !game.native_id.parse::<u32>().is_ok_and(|id| id > 0)
+        {
+            return Err(CatalogError::InvalidSteamAppId);
+        }
+    } else if !valid_text(&game.native_id) {
+        return Err(CatalogError::Storage);
+    }
+    Ok(())
+}
+
+fn valid_text(value: &str) -> bool {
+    !value.trim().is_empty() && !value.chars().any(char::is_control)
 }
 
 #[cfg(windows)]

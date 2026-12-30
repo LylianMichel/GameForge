@@ -72,10 +72,18 @@ pub fn scan(source: Source, manifest_root: &Path, install_root: Option<&Path>) -
     if !manifest_root
         .file_name()
         .is_some_and(|name| name.eq_ignore_ascii_case(root_name))
-        || matches!(source, Source::Epic) && !install_root.is_some_and(paths::safe_dir)
     {
         return InventoryReport::unavailable();
     }
+    let resolved_root = match source {
+        Source::Steam => None,
+        Source::Epic => {
+            let Some(chosen) = install_root.and_then(paths::stable_dir) else {
+                return InventoryReport::unavailable();
+            };
+            Some(chosen)
+        }
+    };
     let Ok(_manifest_root_guard) = paths::guard_dir(manifest_root) else {
         return InventoryReport::unavailable();
     };
@@ -125,7 +133,12 @@ pub fn scan(source: Source, manifest_root: &Path, install_root: Option<&Path>) -
             // Steamworks Common Redistributables is shared client infrastructure.
             Ok(Some(manifest))
                 if matches!(source, Source::Steam) && manifest.native_id == "228980" => {}
-            Ok(Some(manifest)) => match detect(source, manifest_root, install_root, manifest) {
+            Ok(Some(manifest)) => match detect(
+                source,
+                manifest_root,
+                install_root.zip(resolved_root.as_deref()),
+                manifest,
+            ) {
                 Some(game) => report.games.push(game),
                 None => report.skip(),
             },
@@ -134,10 +147,13 @@ pub fn scan(source: Source, manifest_root: &Path, install_root: Option<&Path>) -
         }
     }
     report.games.sort_by(|a, b| {
-        (&a.title, &a.native_id, &a.install_path).cmp(&(&b.title, &b.native_id, &b.install_path))
+        (&a.native_id, &a.install_path, &a.title).cmp(&(&b.native_id, &b.install_path, &b.title))
     });
-    report.games.dedup_by(|a, b| {
-        a.native_id == b.native_id && a.install_path == b.install_path && a.title == b.title
+    report
+        .games
+        .dedup_by(|a, b| a.native_id == b.native_id && a.install_path == b.install_path);
+    report.games.sort_by(|a, b| {
+        (&a.title, &a.native_id, &a.install_path).cmp(&(&b.title, &b.native_id, &b.install_path))
     });
     report
 }
@@ -145,7 +161,7 @@ pub fn scan(source: Source, manifest_root: &Path, install_root: Option<&Path>) -
 fn detect(
     source: Source,
     manifest_root: &Path,
-    install_root: Option<&Path>,
+    install_roots: Option<(&Path, &Path)>,
     manifest: Manifest,
 ) -> Option<DetectedGame> {
     if manifest.title.len() > 1024
@@ -158,13 +174,18 @@ fn detect(
         Source::Steam => manifest_root.join("common").join(manifest.relative_dir),
         Source::Epic => {
             let location = manifest.install_location?;
-            if !paths::within(&location, install_root?) {
+            let (chosen, resolved) = install_roots?;
+            if !paths::within_chosen(&location, chosen, resolved) {
                 return None;
             }
             location
         }
     };
-    paths::safe_dir(&install_path).then_some(DetectedGame {
+    let install_path = paths::stable_dir(&install_path)?;
+    if install_roots.is_some_and(|(_, resolved)| !paths::within(&install_path, resolved)) {
+        return None;
+    }
+    Some(DetectedGame {
         install_path,
         native_id: manifest.native_id,
         title: manifest.title,

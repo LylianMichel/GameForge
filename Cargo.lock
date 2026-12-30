@@ -918,8 +918,10 @@ version = "0.1.0"
 dependencies = [
  "gameforge-adapters-platform",
  "gameforge-core",
+ "serde",
  "tauri",
  "tauri-build",
+ "uuid",
 ]
 
 [[package]]

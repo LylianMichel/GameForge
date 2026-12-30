@@ -11,10 +11,10 @@ Les manifestes sont des formats internes aux clients. Une installation détecté
 
 L’application lit des manifestes locaux et vérifie l’existence des dossiers. Elle ne suit pas les points de réanalyse, ne lit pas le contenu des exécutables et n’écrit pas dans les dossiers. Aucun compte n’est requis. Les manifestes UTF-8 sont plafonnés à 512 Kio par fichier, avec des limites de parcours par dossier. Les entrées invalides ou inaccessibles produisent un résultat partiel et les autres restent visibles. Les chemins d’installation restent dans le rapport local.
 
-L’aperçu actuel n’écrit pas dans le catalogue. Le catalogue manuel reste disponible en cas de dossier inaccessible, format client non pris en charge ou installation située hors des dossiers autorisés.
+Après l’analyse, **Importer dans le catalogue** enregistre les titres affichés dans la base locale. La fiche conserve la plateforme, l’identifiant natif et le dossier d’installation. L’AppID issu de Steam permet d’afficher la jaquette officielle. Le même identifiant de plateforme dans le même dossier ne crée pas de deuxième fiche. Un résultat partiel ne supprime aucune fiche existante. Les ajouts manuels restent disponibles et les rapprochements entre plateformes font l’objet de U-GAME-013.
 
 ## Recette
 
-Les fixtures sous `tests/fixtures/platform` couvrent un inventaire valide, une source absente, des entrées tronquées et une source partielle. Les tests vérifient également un dossier d’installation hors du périmètre choisi et le plafonnement de la taille des manifestes. Lancer `cargo test --locked -p gameforge-adapters-platform`.
+Les fixtures sous `tests/fixtures/platform` couvrent un inventaire valide, une source absente, des entrées tronquées et une source partielle. Les tests vérifient aussi un dossier hors périmètre, le plafonnement de taille, les alias Windows et la persistance du catalogue. Lancer `cargo test --locked -p gameforge-adapters-platform -p gameforge-core`.
 
 La recette réelle requiert l’autorisation des dossiers précis. Sur un poste équipé, comparer l’aperçu au contenu des bibliothèques Steam et Epic, vérifier les entrées complètes et partielles et consigner les écarts sans publier de chemin utilisateur.

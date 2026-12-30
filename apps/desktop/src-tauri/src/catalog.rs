@@ -1,7 +1,7 @@
 use gameforge_core::{CatalogError, CatalogGame, CatalogInput, CatalogRepository};
 use tauri::{async_runtime::spawn_blocking, AppHandle, Manager};
 
-async fn with_catalog<T: Send + 'static>(
+pub(crate) async fn with_catalog<T: Send + 'static>(
     app: AppHandle,
     operation: impl FnOnce(&mut CatalogRepository) -> Result<T, CatalogError> + Send + 'static,
 ) -> Result<T, &'static str> {
