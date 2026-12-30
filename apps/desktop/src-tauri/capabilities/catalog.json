@@ -8,6 +8,9 @@
     "allow-catalog-create",
     "allow-catalog-update",
     "allow-catalog-delete",
+    "allow-catalog-link-groups",
+    "allow-catalog-unlink-identity",
+    "allow-catalog-relocate",
     "allow-inventory-scan",
     "allow-inventory-import"
   ]

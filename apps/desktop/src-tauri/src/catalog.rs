@@ -1,4 +1,4 @@
-use gameforge_core::{CatalogError, CatalogGame, CatalogInput, CatalogRepository};
+use gameforge_core::{CatalogError, CatalogGame, CatalogGroup, CatalogInput, CatalogRepository};
 use tauri::{async_runtime::spawn_blocking, AppHandle, Manager};
 
 pub(crate) async fn with_catalog<T: Send + 'static>(
@@ -20,8 +20,8 @@ pub(crate) async fn with_catalog<T: Send + 'static>(
 }
 
 #[tauri::command]
-pub async fn catalog_list(app: AppHandle) -> Result<Vec<CatalogGame>, &'static str> {
-    with_catalog(app, |catalog| catalog.list()).await
+pub async fn catalog_list(app: AppHandle) -> Result<Vec<CatalogGroup>, &'static str> {
+    with_catalog(app, |catalog| catalog.groups()).await
 }
 
 #[tauri::command]
@@ -44,4 +44,27 @@ pub async fn catalog_update(
 #[tauri::command]
 pub async fn catalog_delete(app: AppHandle, id: String) -> Result<(), &'static str> {
     with_catalog(app, move |catalog| catalog.delete(&id)).await
+}
+
+#[tauri::command]
+pub async fn catalog_link_groups(
+    app: AppHandle,
+    keep_id: String,
+    other_id: String,
+) -> Result<(), &'static str> {
+    with_catalog(app, move |catalog| catalog.link_groups(&keep_id, &other_id)).await
+}
+
+#[tauri::command]
+pub async fn catalog_unlink_identity(app: AppHandle, entry_id: String) -> Result<(), &'static str> {
+    with_catalog(app, move |catalog| catalog.unlink_identity(&entry_id)).await
+}
+
+#[tauri::command]
+pub async fn catalog_relocate(
+    app: AppHandle,
+    old_id: String,
+    new_id: String,
+) -> Result<(), &'static str> {
+    with_catalog(app, move |catalog| catalog.relocate(&old_id, &new_id)).await
 }

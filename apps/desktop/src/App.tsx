@@ -3,7 +3,11 @@ import {
   filterCatalogGames, getCatalogCollections, getCatalogFixture, getCatalogPlatforms,
   getCatalogStats, type CatalogGame as FixtureGame,
 } from './catalogFixtures'
-import { catalog as localCatalog, catalogError, isDesktop, type CatalogGame } from './catalog'
+import {
+  catalog as localCatalog, catalogError, isDesktop, platformLabels,
+  type CatalogGame, type CatalogGroup,
+} from './catalog'
+import { IdentityDetails } from './IdentityDetails'
 import { Inventory } from './Inventory'
 import { fixtureSteamAppId, officialCoverUrl } from './officialCovers'
 
@@ -16,7 +20,6 @@ const pages = [
 ] as const
 const themes = ['Midnight', 'Paper', 'OLED'] as const
 const views = ['Poster Wall', 'Compact', 'Liste', 'Plateformes'] as const
-const platformLabels = { manual: 'Manuel', steam: 'Steam', epic: 'Epic Games' } as const
 const filters = [
   { name: 'Tous', criteria: {}, count: 'total' },
   { name: 'Installés', criteria: { installed: true }, count: 'installed' },
@@ -26,7 +29,7 @@ const filters = [
 ] as const
 
 type View = typeof views[number]
-type Game = CatalogGame | FixtureGame
+type Game = CatalogGroup | FixtureGame
 type Page = typeof pages[number]
 type Preview = Game | 'add'
 type DialogMode = 'details' | 'edit' | 'delete'
@@ -38,7 +41,12 @@ const fixture = !desktop && ['ready', 'empty', 'error', 'unavailable'].some(name
   : undefined
 
 function platformOf(game: Game) {
-  return 'platform' in game ? game.platform : platformLabels[game.source]
+  return 'platform' in game ? game.platform
+    : [...new Set(game.entries.map(entry => platformLabels[entry.source]))].sort().join(' · ')
+}
+
+function titleOf(game: Game) {
+  return 'entries' in game ? game.entries[0].title : game.title
 }
 
 function searchKey(value: string) {
@@ -72,7 +80,10 @@ function GameGrid({ games, view, open }: {
   return (
     <section className="games" data-view={view} aria-label="Jeux">
       {games.map(game => {
-        const appId = 'steamAppId' in game ? game.steamAppId : fixtureSteamAppId(game.id)
+        const appId = 'entries' in game
+          ? game.entries.find(entry => entry.source === 'steam')?.steamAppId
+            ?? game.entries.find(entry => entry.steamAppId != null)?.steamAppId
+          : fixtureSteamAppId(game.id)
         const cover = appId == null ? undefined : officialCoverUrl(appId)
         return (
         <article className="game" key={game.id}>
@@ -82,8 +93,11 @@ function GameGrid({ games, view, open }: {
               {game.installed ? 'Installé' : 'Non installé'}
             </span>}
           </div>
-          <h2><button onClick={event => open(game, event)}>{game.title}</button></h2>
-          <p className="mono">{platformOf(game)}{'playtime' in game && ` • ${game.playtime} • ${game.size}`}</p>
+          <h2><button onClick={event => open(game, event)}>{titleOf(game)}</button></h2>
+          <p className="mono">
+            {platformOf(game)}{'playtime' in game && ` • ${game.playtime} • ${game.size}`}
+            {'entries' in game && game.titleCollision && <span className="warning"> • Nom partagé</span>}
+          </p>
         </article>
         )
       })}
@@ -92,7 +106,7 @@ function GameGrid({ games, view, open }: {
 }
 
 export function App() {
-  const [localGames, setLocalGames] = useState<CatalogGame[]>([])
+  const [localGames, setLocalGames] = useState<CatalogGroup[]>([])
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error'>(desktop ? 'loading' : 'ready')
   const [loadAttempt, setLoadAttempt] = useState(0)
   const games = fixture?.games ?? localGames
@@ -108,9 +122,12 @@ export function App() {
   const [preview, setPreview] = useState<Preview>()
   const [inventoryOpen, setInventoryOpen] = useState(false)
   const [dialogMode, setDialogMode] = useState<DialogMode>('details')
+  const [selectedEntry, setSelectedEntry] = useState<CatalogGame>()
   const [mutationError, setMutationError] = useState('')
   const [feedback, setFeedback] = useState('')
   const [pending, setPending] = useState(false)
+  const [closeAfterMutation, setCloseAfterMutation] = useState(false)
+  const saving = useRef(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const dialogTitle = useRef<HTMLHeadingElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -122,11 +139,11 @@ export function App() {
   const catalog = library || page.id === 'home'
   const subset = filterCatalogGames(fixture?.games ?? [], { collection, search })
   const stats = getCatalogStats(subset)
+  const query = searchKey(search)
   const visible = fixture
     ? filterCatalogGames(subset, filter.criteria)
-    : localGames.filter(game => searchKey(game.title).includes(searchKey(search)))
-  const catalogGame = preview && preview !== 'add' && 'source' in preview ? preview : undefined
-  const manualGame = catalogGame?.source === 'manual' ? catalogGame : undefined
+    : localGames.filter(group => group.entries.some(game => searchKey(game.title).includes(query)))
+  const manualGame = selectedEntry?.source === 'manual' ? selectedEntry : undefined
   const adding = preview === 'add'
   const editing = adding || dialogMode === 'edit'
 
@@ -201,15 +218,28 @@ export function App() {
     else dialogTitle.current?.focus()
   }, [preview, editing, dialogMode])
 
+  useLayoutEffect(() => {
+    if (mutationError) dialog.current?.querySelector<HTMLElement>('.form-error[role="alert"]')?.focus()
+  }, [mutationError])
+
+  useLayoutEffect(() => {
+    if (closeAfterMutation) {
+      dialog.current?.close()
+      setCloseAfterMutation(false)
+    }
+  }, [closeAfterMutation])
+
   function openPreview(game: Preview, event: MouseEvent<HTMLButtonElement>) {
     trigger.current = event.currentTarget
     setDialogMode('details')
+    setSelectedEntry(undefined)
     setMutationError('')
     setPreview(game)
   }
 
-  function changeDialogMode(mode: DialogMode) {
+  function changeDialogMode(mode: DialogMode, game?: CatalogGame) {
     setMutationError('')
+    setSelectedEntry(game)
     setDialogMode(mode)
   }
 
@@ -219,9 +249,33 @@ export function App() {
     target?.focus({ preventScroll: true })
   }
 
-  async function submitGame(event: FormEvent<HTMLFormElement>) {
+  async function mutate(action: () => Promise<unknown>, success: string) {
+    if (!desktop || saving.current) return
+    saving.current = true
+    setPending(true)
+    setMutationError('')
+    setFeedback('')
+    try {
+      await action()
+      try {
+        setLocalGames(await localCatalog.list())
+        setLoadState('ready')
+      } catch {
+        setLoadState('error')
+      }
+      setFeedback(success)
+      setCloseAfterMutation(true)
+    } catch (error) {
+      setMutationError(catalogError(error))
+    } finally {
+      saving.current = false
+      setPending(false)
+    }
+  }
+
+  function submitGame(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!desktop || pending || (!adding && !manualGame)) return
+    if (!desktop || saving.current || (!adding && !manualGame)) return
     const form = new FormData(event.currentTarget)
     const steamId = String(form.get('steamAppId') ?? '').trim()
     const steamAppId = steamId ? Number(steamId) : null
@@ -235,39 +289,10 @@ export function App() {
       executablePath: String(form.get('executablePath') ?? ''),
       steamAppId,
     }
-    setPending(true)
-    setMutationError('')
-    setFeedback('')
-    try {
-      const saved = manualGame ? await localCatalog.update(manualGame.id, input) : await localCatalog.create(input)
-      setLocalGames(games => manualGame
-        ? games.map(game => game.id === saved.id ? saved : game)
-        : [...games, saved])
-      setFeedback(manualGame ? 'Jeu modifié.' : 'Jeu ajouté.')
-      dialog.current?.close()
-    } catch (error) {
-      setMutationError(catalogError(error))
-    } finally {
-      setPending(false)
-    }
-  }
-
-  async function deleteGame() {
-    if (!desktop || pending || !catalogGame) return
-    setPending(true)
-    setMutationError('')
-    setFeedback('')
-    try {
-      await localCatalog.delete(catalogGame.id)
-      setLocalGames(games => games.filter(game => game.id !== catalogGame.id))
-      setFeedback('Jeu supprimé.')
-      trigger.current = null
-      dialog.current?.close()
-    } catch (error) {
-      setMutationError(catalogError(error))
-    } finally {
-      setPending(false)
-    }
+    void mutate(
+      () => manualGame ? localCatalog.update(manualGame.id, input) : localCatalog.create(input),
+      manualGame ? 'Jeu modifié.' : 'Jeu ajouté.',
+    )
   }
 
   return (
@@ -422,13 +447,13 @@ export function App() {
       }} />}
 
       <dialog ref={dialog} aria-labelledby="preview-title" onClose={onDialogClose}
-        onCancel={event => { if (pending) event.preventDefault() }}>
+        onCancel={event => { if (saving.current) event.preventDefault() }}>
         {preview && (
           <div className="notice">
             <h2 id="preview-title" ref={dialogTitle} tabIndex={-1}>{adding ? 'Ajouter jeu manuel'
               : dialogMode === 'edit' ? 'Modifier le jeu'
               : dialogMode === 'delete' ? 'Supprimer le jeu'
-              : preview.title}</h2>
+              : titleOf(preview)}</h2>
             {editing && desktop ? (
               <form className="catalog-form" onSubmit={submitGame}>
                 <label>Titre
@@ -442,8 +467,8 @@ export function App() {
                   <input name="steamAppId" defaultValue={manualGame?.steamAppId ?? ''}
                     inputMode="numeric" disabled={pending} aria-describedby="steam-help" />
                 </label>
-                <p id="steam-help">Utilisé pour afficher la jaquette officielle.</p>
-                {mutationError && <p className="warning form-error" role="alert">{mutationError}</p>}
+                <p id="steam-help">Cet identifiant permet de retrouver la jaquette officielle et de regrouper les entrées du même jeu Steam.</p>
+                {mutationError && <p className="warning form-error" role="alert" tabIndex={-1}>{mutationError}</p>}
                 <div className="dialog-actions">
                   <button className="outlined primary" type="submit"
                     disabled={pending}>{pending ? 'Enregistrement…' : adding ? 'Ajouter' : 'Enregistrer'}</button>
@@ -451,15 +476,17 @@ export function App() {
                     adding ? dialog.current?.close() : changeDialogMode('details')}>Annuler</button>
                 </div>
               </form>
-            ) : dialogMode === 'delete' && catalogGame ? (
+            ) : dialogMode === 'delete' && selectedEntry ? (
               <>
-                <p>Supprimer « {catalogGame.title} » du catalogue ?</p>
-                {mutationError && <p className="warning form-error" role="alert">{mutationError}</p>}
+                <p>Supprimer l’entrée {platformLabels[selectedEntry.source]} « {selectedEntry.title} » du catalogue ?</p>
+                <p>{selectedEntry.executablePath ?? selectedEntry.installPath}</p>
+                {mutationError && <p className="warning form-error" role="alert" tabIndex={-1}>{mutationError}</p>}
                 <div className="dialog-actions">
                   <button className="outlined" disabled={pending} onClick={() => changeDialogMode('details')}>
                     Annuler
                   </button>
-                  <button className="outlined destructive" disabled={pending} onClick={deleteGame}>
+                  <button className="outlined destructive" disabled={pending} onClick={() =>
+                    void mutate(() => localCatalog.delete(selectedEntry.id), 'Entrée supprimée.')}>
                     {pending ? 'Suppression…' : 'Confirmer la suppression'}
                   </button>
                 </div>
@@ -473,33 +500,18 @@ export function App() {
               </>
             ) : (
               <>
-                <p>{platformOf(preview)}</p>
-                <dl className="game-details">
-                  {preview.executablePath && <>
-                    <dt>Chemin de l’exécutable</dt>
-                    <dd>{preview.executablePath}</dd>
-                  </>}
-                  {preview.installPath && <>
-                    <dt>Dossier d’installation</dt>
-                    <dd>{preview.installPath}</dd>
-                  </>}
-                  {preview.nativeId != null && <>
-                    <dt>Identifiant {platformOf(preview)}</dt>
-                    <dd>{preview.nativeId}</dd>
-                  </>}
-                  {preview.nativeId == null && preview.steamAppId != null && <>
-                    <dt>Identifiant Steam</dt>
-                    <dd>{preview.steamAppId}</dd>
-                  </>}
-                </dl>
-                <div className="dialog-actions">
-                  {manualGame && <button className="outlined" onClick={() => changeDialogMode('edit')}>Modifier</button>}
-                  <button className="outlined destructive" onClick={() => changeDialogMode('delete')}>Supprimer</button>
-                </div>
+                {pending && <p role="status">Mise à jour du catalogue…</p>}
+                <IdentityDetails group={preview} groups={localGames} pending={pending}
+                  edit={game => changeDialogMode('edit', game)}
+                  remove={game => changeDialogMode('delete', game)}
+                  link={(keepId, otherId) => void mutate(() => localCatalog.linkGroups(keepId, otherId), 'Jeux associés.')}
+                  unlink={entryId => void mutate(() => localCatalog.unlinkIdentity(entryId), 'Identifiant dissocié.')}
+                  relocate={(oldId, newId) => void mutate(() => localCatalog.relocate(oldId, newId), 'Chemin remplacé.')} />
+                {mutationError && <p className="warning form-error" role="alert" tabIndex={-1}>{mutationError}</p>}
               </>
             )}
             {(!desktop || dialogMode === 'details' && !adding) &&
-              <button className="outlined" onClick={() => dialog.current?.close()}>Fermer</button>}
+              <button className="outlined" disabled={pending} onClick={() => dialog.current?.close()}>Fermer</button>}
           </div>
         )}
       </dialog>
