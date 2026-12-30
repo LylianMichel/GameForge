@@ -6,6 +6,45 @@ use rusqlite::{params, Connection};
 use std::{fs, path::Path};
 use tempfile::tempdir;
 
+#[test]
+fn relocates_legacy_steam_id_aliases_at_both_paths() {
+    let dir = tempdir().unwrap();
+    let db_path = dir.path().join("catalog.db");
+    let previous = dir.path().join("previous");
+    let next = dir.path().join("next");
+    let unrelated = dir.path().join("unrelated");
+    let db = Connection::open(&db_path).unwrap();
+    for migration in [
+        include_str!("../../../migrations/core/001_catalog.sql"),
+        include_str!("../../../migrations/core/002_imported_games.sql"),
+    ] {
+        db.execute_batch(migration).unwrap();
+    }
+    db.execute(
+        "INSERT INTO imported_games VALUES
+         ('original', 'steam', '42', 'Original title', ?1),
+         ('old-alias', 'steam', '042', 'Legacy alias', ?1),
+         ('new-canonical', 'steam', '42', 'Canonical destination', ?2),
+         ('new-alias', 'steam', '042', 'Alias destination', ?2),
+         ('other-path', 'steam', '42', 'Another installation', ?3)",
+        params![
+            previous.to_str().unwrap(),
+            next.to_str().unwrap(),
+            unrelated.to_str().unwrap()
+        ],
+    )
+    .unwrap();
+
+    let mut repo = CatalogRepository::open(&db_path).unwrap();
+    repo.relocate("original", "new-alias").unwrap();
+    let rows = repo.list().unwrap();
+    assert_eq!(rows.len(), 2);
+    let moved = install_at(&rows, &next);
+    assert_eq!(moved.id, "original");
+    assert_eq!(moved.title, "Original title");
+    assert_eq!(install_at(&rows, &unrelated).id, "other-path");
+}
+
 fn imported(native_id: &str, title: &str, path: &Path) -> ImportedGame {
     ImportedGame {
         native_id: native_id.into(),

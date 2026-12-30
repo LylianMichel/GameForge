@@ -141,7 +141,15 @@ impl CatalogRepository {
             return Err(CatalogError::IdentityConflict);
         }
 
-        tx.execute("DELETE FROM imported_games WHERE id = ?1", [new_id])?;
+        // A v2 catalog could contain multiple Steam ID spellings at one path.
+        // Consolidate aliases at the selected paths while retaining the old row ID.
+        tx.execute(
+            "DELETE FROM imported_games WHERE id IN (
+                 SELECT id FROM catalog_entries
+                 WHERE identity_key = ?1 AND install_path IN (?2, ?3) AND id != ?4
+             )",
+            params![old_identity, old_path, new_path, old_id],
+        )?;
         tx.execute(
             "UPDATE imported_games SET install_path = ?2 WHERE id = ?1",
             params![old_id, new_path],

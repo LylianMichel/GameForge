@@ -41,7 +41,8 @@ const fixture = !desktop && ['ready', 'empty', 'error', 'unavailable'].some(name
   : undefined
 
 function platformOf(game: Game) {
-  return 'platform' in game ? game.platform : platformLabels[game.entries[0].source]
+  return 'platform' in game ? game.platform
+    : [...new Set(game.entries.map(entry => platformLabels[entry.source]))].sort().join(' · ')
 }
 
 function titleOf(game: Game) {
@@ -84,9 +85,6 @@ function GameGrid({ games, view, open }: {
             ?? game.entries.find(entry => entry.steamAppId != null)?.steamAppId
           : fixtureSteamAppId(game.id)
         const cover = appId == null ? undefined : officialCoverUrl(appId)
-        const platforms = 'entries' in game
-          ? [...new Set(game.entries.map(entry => platformLabels[entry.source]))].join(' · ')
-          : game.platform
         return (
         <article className="game" key={game.id}>
           <div className="poster">
@@ -97,7 +95,7 @@ function GameGrid({ games, view, open }: {
           </div>
           <h2><button onClick={event => open(game, event)}>{titleOf(game)}</button></h2>
           <p className="mono">
-            {platforms}{'playtime' in game && ` • ${game.playtime} • ${game.size}`}
+            {platformOf(game)}{'playtime' in game && ` • ${game.playtime} • ${game.size}`}
             {'entries' in game && game.titleCollision && <span className="warning"> • Nom partagé</span>}
           </p>
         </article>

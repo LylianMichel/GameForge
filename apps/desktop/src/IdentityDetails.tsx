@@ -26,12 +26,23 @@ function relocationTargets(entries: CatalogGame[], old: CatalogGame) {
     && game.installPath !== old.installPath)
 }
 
+function uniqueImportedLocations(entries: CatalogGame[]) {
+  const known = new Set<string>()
+  return entries.filter(game => {
+    if (game.source === 'manual' || game.nativeId == null || !game.installPath) return false
+    const key = JSON.stringify([identityKey(game), game.installPath])
+    if (known.has(key)) return false
+    known.add(key)
+    return true
+  })
+}
+
 function Relocation({ entries, pending, relocate }: {
   entries: CatalogGame[]
   pending: boolean
   relocate: (oldId: string, newId: string) => void
 }) {
-  const imported = entries.filter(game => game.source !== 'manual' && game.nativeId != null && game.installPath)
+  const imported = uniqueImportedLocations(entries)
   const origins = imported.filter(game => relocationTargets(imported, game).length > 0)
   const [oldId, setOldId] = useState('')
   const old = origins.find(game => game.id === oldId)
