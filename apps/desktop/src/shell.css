@@ -59,6 +59,7 @@ button, a {
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 button:hover, a:hover, [aria-current], [aria-pressed="true"] { color: var(--accent); }
+button:disabled, button:disabled:hover { color: var(--muted); border-color: var(--line); cursor: default; }
 .outlined, input {
   padding: 4px 8px;
   border: 1px solid var(--line);
@@ -149,6 +150,15 @@ input { flex: 1 1 160px; color: var(--ink); background: var(--surface); }
   background: var(--surface);
 }
 .poster img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.cover-fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 8px;
+  color: var(--muted);
+  font: var(--mono);
+  text-align: center;
+}
 .badge {
   position: absolute;
   bottom: 8px;
@@ -173,12 +183,33 @@ input { flex: 1 1 160px; color: var(--ink); background: var(--surface); }
   border-bottom: 1px solid var(--line);
 }
 [data-view="Liste"] .poster { grid-row: span 2; overflow: visible; position: static; }
+[data-view="Liste"] .cover-fallback { font: 9px/10px 'Inter Variable', sans-serif; padding: 2px; }
 [data-view="Liste"] .badge { left: auto; right: 0; bottom: auto; top: 50%; transform: translateY(-50%); }
 [data-view="Liste"] :is(h2, p) { padding-right: 112px; overflow-wrap: anywhere; }
 .notice { display: flex; flex-direction: column; gap: 16px; align-items: start; }
 .notice .games { width: 100%; }
-dialog { background: var(--surface); color: var(--ink); border: 1px solid var(--line); padding: 24px; }
+dialog {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: clamp(16px, 4vw, 24px);
+  width: min(440px, calc(100% - 24px));
+  overflow-wrap: anywhere;
+}
 dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.catalog-form { display: grid; width: 100%; gap: 12px; }
+.catalog-form label { display: grid; gap: 4px; }
+.catalog-form input { width: 100%; background: var(--bg); padding: 8px; }
+.catalog-form input:disabled { opacity: 0.75; }
+.catalog-form #steam-help, .game-details dt { color: var(--muted); }
+.form-error { margin-left: 0; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dialog-actions .outlined { padding: 6px 10px; }
+.dialog-actions .primary:not(:disabled) { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+.dialog-actions .destructive:not(:disabled) { color: var(--warning); }
+.game-details { margin: 0; }
+.game-details dd { margin: 0; }
+.game-details dd + dt { margin-top: 8px; }
 
 @media (max-width: 960px) {
   .shell { grid-template-columns: 164px minmax(0, 1fr); }
