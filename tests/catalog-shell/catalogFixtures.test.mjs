@@ -7,9 +7,22 @@ import {
   getCatalogPlatforms,
   getCatalogStats,
 } from "../../apps/desktop/src/catalogFixtures.ts";
+import { fixtureSteamAppId, officialCoverUrl } from "../../apps/desktop/src/officialCovers.ts";
 
 const { games } = getCatalogFixture("");
 const ids = (entries) => entries.map(({ id }) => id);
+
+test("les jaquettes officielles utilisent un AppID explicite et un seul hôte", () => {
+  assert.deepEqual(games.map(({ id }) => fixtureSteamAppId(id)),
+    [1245620, 1091500, 1086940, 1174180, 730, 1145360]);
+  assert.equal(fixtureSteamAppId("jeu-local-inconnu"), undefined);
+  const url = new URL(officialCoverUrl(730));
+  assert.equal(url.origin, "https://shared.fastly.steamstatic.com");
+  assert.equal(url.pathname, "/store_item_assets/steam/apps/730/library_600x900.jpg");
+  for (const invalid of [0, -1, 1.5, 0x1_0000_0000, NaN, Infinity, "730"]) {
+    assert.equal(officialCoverUrl(invalid), undefined);
+  }
+});
 
 test("les six cartes reprennent les métadonnées visibles dans la maquette", () => {
   assert.deepEqual(games.map(({ id, title, platform, playtime, size, installed }) =>

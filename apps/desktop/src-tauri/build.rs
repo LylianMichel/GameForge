@@ -1,3 +1,11 @@
 fn main() {
-    tauri_build::build();
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
+        tauri_build::AppManifest::new().commands(&[
+            "catalog_list",
+            "catalog_create",
+            "catalog_update",
+            "catalog_delete",
+        ]),
+    ))
+    .expect("failed to build the catalog permissions");
 }
