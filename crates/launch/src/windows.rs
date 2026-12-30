@@ -55,13 +55,20 @@ pub(super) fn dispatch(target: ApprovedTarget) -> Result<LaunchMethod, LaunchErr
             Ok(LaunchMethod::Epic)
         }
         ApprovedTarget::Manual { executable } => {
-            let path = hold_local_path(&executable, PathKind::Executable)?;
-            validate_manual(&path)?;
-            confirm_manual(&path.dos)?;
-            spawn_manual(&path.dos)?;
+            launch_manual(&executable, confirm_manual)?;
             Ok(LaunchMethod::Manual)
         }
     }
+}
+
+fn launch_manual(
+    executable: &Path,
+    confirm: impl FnOnce(&Path) -> Result<(), LaunchError>,
+) -> Result<Child, LaunchError> {
+    let path = hold_local_path(executable, PathKind::Executable)?;
+    validate_manual(&path)?;
+    confirm(&path.dos)?;
+    spawn_manual(&path.dos)
 }
 
 fn dispatch_official(

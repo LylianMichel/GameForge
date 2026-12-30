@@ -1,5 +1,6 @@
 use super::{
-    associated_executable, dispatch, hold_local_path, spawn_manual, validate_manual, wide, PathKind,
+    associated_executable, dispatch, hold_local_path, launch_manual, validate_manual, wide,
+    PathKind,
 };
 use crate::{ApprovedTarget, LaunchError};
 use std::{env, ffi::OsStr, fs, path::Path, process::Command};
@@ -30,14 +31,24 @@ fn launches_native_fixture_from_unicode_path_without_arguments() {
         String::from_utf8_lossy(&output.stderr)
     );
 
-    let verified = hold_local_path(&executable, PathKind::Executable).expect("verify fixture path");
-    validate_manual(&verified).expect("validate the compiled fixture");
-    let mut child = spawn_manual(&verified.dos).expect("spawn the compiled fixture");
+    let marker = directory.join("lancement-reussi.txt");
+    let mut consent_requested = false;
+    let declined = launch_manual(&executable, |path| {
+        consent_requested = true;
+        assert_eq!(path, fs::canonicalize(&executable).unwrap());
+        Err(LaunchError::Cancelled)
+    });
+    assert!(matches!(declined, Err(LaunchError::Cancelled)));
+    assert!(consent_requested);
+    assert!(!marker.exists());
+
+    let mut child = launch_manual(&executable, |path| {
+        assert_eq!(path, fs::canonicalize(&executable).unwrap());
+        Ok(())
+    })
+    .expect("spawn the compiled fixture");
     assert!(child.wait().unwrap().success());
-    assert_eq!(
-        fs::read_to_string(directory.join("lancement-reussi.txt")).unwrap(),
-        "fixture locale"
-    );
+    assert_eq!(fs::read_to_string(marker).unwrap(), "fixture locale");
 }
 
 #[test]
@@ -65,4 +76,24 @@ fn unregistered_fixture_protocol_reports_client_unavailable() {
         associated_executable("gameforge-fixture-unregistered-1e4ce28", &verb),
         Err(LaunchError::ClientUnavailable)
     );
+}
+
+#[test]
+fn directory_reparse_point_is_rejected_when_symlinks_are_available() {
+    let temp = tempfile::tempdir().unwrap();
+    let target = temp.path().join("real");
+    let alias = temp.path().join("alias");
+    fs::create_dir(&target).unwrap();
+    if let Err(error) = std::os::windows::fs::symlink_dir(&target, &alias) {
+        // Some Windows runners lack symlink creation rights.
+        if error.raw_os_error() == Some(1314) {
+            return;
+        }
+        panic!("create isolated symlink: {error}");
+    }
+
+    assert!(matches!(
+        hold_local_path(&alias, PathKind::Directory),
+        Err(LaunchError::InvalidTarget)
+    ));
 }

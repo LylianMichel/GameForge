@@ -8,7 +8,7 @@ U-GAME-014 ([ticket #15](https://github.com/LylianMichel/GameForge/issues/15)) a
 | Epic Games | `com.epicgames.launcher://apps/<dossier encodé>?action=launch&silent=true`, avec un dossier local vérifié et un identifiant Epic valide. |
 | Ajout manuel | Le fichier Windows `.exe` enregistré sur la fiche. Une confirmation Windows indique le chemin avant chaque démarrage. Aucun argument additionnel n’est transmis. |
 
-Steam et Epic reçoivent une URI construite par Rust. Windows résout l’association du protocole et le lanceur vérifie le nom attendu de son exécutable. L’association configurée dans Windows fait partie de la frontière de confiance. La réception de la demande par Windows ne confirme pas que le jeu est en cours d’exécution.
+Steam et Epic reçoivent une URI construite par Rust. Windows résout l’association du protocole et le lanceur vérifie le nom attendu de son exécutable. L’association configurée dans Windows fait partie de la frontière de confiance. GameForge vérifie le dossier enregistré. Le client conserve la décision finale sur l’état de l’installation et sur le démarrage du jeu.
 
 Un chemin manquant ou bloqué reçoit une erreur distincte. Pour une entrée manuelle, **Modifier** permet de choisir le chemin corrigé. Pour une entrée Steam ou Epic, **Inventaire local** permet de réimporter le nouvel emplacement et de confirmer le remplacement de chemin depuis la fiche.
 
