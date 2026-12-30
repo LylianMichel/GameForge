@@ -32,9 +32,37 @@ export const catalog = {
   linkGroups: (keepId: string, otherId: string) => invoke<void>('catalog_link_groups', { keepId, otherId }),
   unlinkIdentity: (entryId: string) => invoke<void>('catalog_unlink_identity', { entryId }),
   relocate: (oldId: string, newId: string) => invoke<void>('catalog_relocate', { oldId, newId }),
+  launch: (entryId: string) => invoke<'steam' | 'epic' | 'manual'>('launch_game', { entryId }),
 }
 
 export const platformLabels = { manual: 'Manuel', steam: 'Steam', epic: 'Epic Games' } as const
+
+export function launchError(error: unknown): string {
+  switch (error) {
+    case 'invalid_target':
+      return 'La cible enregistrée est invalide.'
+    case 'not_installed':
+      return 'L’installation enregistrée est introuvable.'
+    case 'client_unavailable':
+      return 'Le client de cette plateforme est introuvable. Vérifiez son installation.'
+    case 'client_untrusted':
+      return 'Le client de cette plateforme n’a pas pu être vérifié. Réinstallez-le depuis sa source officielle.'
+    case 'access_denied':
+      return 'Windows a refusé l’accès nécessaire au lancement.'
+    case 'dispatch_failed':
+      return 'Windows n’a pas pu transmettre la demande de lancement.'
+    case 'unsupported_platform':
+      return 'Le lancement de jeux est disponible sur Windows.'
+    case 'not_found':
+      return 'Cette entrée ne figure plus dans le catalogue.'
+    case 'storage_error':
+      return 'Impossible de lire le catalogue local. Réessayez.'
+    case 'launch_busy':
+      return 'Un lancement est déjà en cours. Réessayez dans un instant.'
+    default:
+      return 'Impossible de traiter la demande de lancement. Réessayez.'
+  }
+}
 
 export function identityKey(game: CatalogGame): string {
   if (game.steamAppId != null) return `steam:${game.steamAppId}`

@@ -12,6 +12,7 @@
     "allow-catalog-unlink-identity",
     "allow-catalog-relocate",
     "allow-inventory-scan",
-    "allow-inventory-import"
+    "allow-inventory-import",
+    "allow-launch-game"
   ]
 }

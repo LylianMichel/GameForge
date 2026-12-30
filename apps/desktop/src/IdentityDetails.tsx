@@ -1,6 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { identityKey, platformLabels, type CatalogGame, type CatalogGroup } from './catalog'
 
+export type LaunchState = { entryId: string } & (
+  { kind: 'pending' }
+  | { kind: 'status'; message: string }
+  | { kind: 'error'; message: string; repair: boolean }
+)
+
 function platformIdentity(game: CatalogGame) {
   const platform = platformLabels[game.source]
   if (game.nativeId != null) return `${platform} (${game.nativeId})`
@@ -80,10 +86,15 @@ function Relocation({ entries, pending, relocate }: {
   )
 }
 
-export function IdentityDetails({ group, groups, pending, edit, remove, link, unlink, relocate }: {
+export function IdentityDetails({
+  group, groups, pending, launchState, launch, openInventory, edit, remove, link, unlink, relocate,
+}: {
   group: CatalogGroup
   groups: CatalogGroup[]
   pending: boolean
+  launchState: LaunchState | undefined
+  launch: (entryId: string) => void
+  openInventory: () => void
   edit: (game: CatalogGame) => void
   remove: (game: CatalogGame) => void
   link: (keepId: string, otherId: string) => void
@@ -101,6 +112,9 @@ export function IdentityDetails({ group, groups, pending, edit, remove, link, un
       {group.entries.map(game => {
         const key = identityKey(game)
         const canUnlinkEntry = canUnlink && !unlinkableKeys.has(key)
+        const status = launchState?.entryId === game.id ? launchState : undefined
+        const manual = game.source === 'manual'
+        const launchLabel = manual ? 'Lancer l’exécutable' : `Lancer via le client ${platformLabels[game.source]}`
         unlinkableKeys.add(key)
         return (
           <section className="notice" key={game.id} aria-label={`${game.title} — ${platformIdentity(game)}`}>
@@ -118,13 +132,28 @@ export function IdentityDetails({ group, groups, pending, edit, remove, link, un
                 <dd>{game.installPath}</dd>
               </>}
             </dl>
+            {manual && <p id={`launch-help-${game.id}`}>Windows affiche une confirmation avant d’ouvrir l’exécutable.</p>}
             <div className="dialog-actions">
-              {game.source === 'manual' && <button className="outlined" disabled={pending}
-                onClick={() => edit(game)}>Modifier</button>}
+              <button className="outlined primary" disabled={pending}
+                aria-describedby={manual ? `launch-help-${game.id}` : undefined}
+                onClick={() => launch(game.id)}>{launchLabel}</button>
+              {manual && <button className="outlined" disabled={pending}
+                onClick={() => edit(game)}>{status?.kind === 'error' && status.repair
+                  ? 'Corriger le chemin de l’exécutable' : 'Modifier'}</button>}
               <button className="outlined destructive" disabled={pending} onClick={() => remove(game)}>Supprimer</button>
               {canUnlinkEntry && <button className="outlined" disabled={pending}
                 onClick={() => unlink(game.id)}>Dissocier cet identifiant</button>}
             </div>
+            <div role="status">{status?.kind === 'pending'
+              ? manual ? 'Vérification de l’exécutable et confirmation…' : 'Envoi de la demande au client…'
+              : status?.kind === 'status' ? status.message : ''}</div>
+            {status?.kind === 'error' && <p className="warning form-error" role="alert">{status.message}</p>}
+            {!manual && status?.kind === 'error' && status.repair && <>
+              <p>Analysez à nouveau les installations et importez l’entrée mise à jour. Si le jeu a été déplacé, utilisez ensuite « Remplacer un chemin d’installation » dans la fiche.</p>
+              <div className="dialog-actions">
+                <button className="outlined" disabled={pending} onClick={openInventory}>Ouvrir l’inventaire local</button>
+              </div>
+            </>}
           </section>
         )
       })}

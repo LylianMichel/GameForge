@@ -10,6 +10,7 @@ fn main() {
             "catalog_relocate",
             "inventory_scan",
             "inventory_import",
+            "launch_game",
         ]),
     ))
     .expect("failed to build the catalog permissions");

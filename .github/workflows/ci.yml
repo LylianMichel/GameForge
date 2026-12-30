@@ -92,5 +92,8 @@ jobs:
       - name: Vérifier les manifestes Steam et Epic isolés
         run: cargo test --locked -p gameforge-adapters-platform --target ${{ matrix.target }}
 
+      - name: Vérifier le lancement sécurisé sur fixtures isolées
+        run: cargo test --locked -p gameforge-launch --target ${{ matrix.target }}
+
       - name: Compiler Tauri avec le frontend intégré
         run: cargo build --locked -p gameforge-desktop --target ${{ matrix.target }} --features custom-protocol
