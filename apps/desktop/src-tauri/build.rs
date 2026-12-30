@@ -5,6 +5,7 @@ fn main() {
             "catalog_create",
             "catalog_update",
             "catalog_delete",
+            "inventory_scan",
         ]),
     ))
     .expect("failed to build the catalog permissions");

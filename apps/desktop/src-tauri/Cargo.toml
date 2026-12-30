@@ -8,6 +8,7 @@ publish = false
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+gameforge-adapters-platform = { path = "../../../crates/adapters-platform" }
 gameforge-core = { path = "../../../crates/core" }
 tauri = { version = "2", features = [] }
 

@@ -1,0 +1,6 @@
+{
+  "AppName": "EpicFixture",
+  "DisplayName": "Fixture Epic",
+  "LaunchExecutable": "Binaries\\Fixture.exe",
+  "bIsIncompleteInstall": false
+}

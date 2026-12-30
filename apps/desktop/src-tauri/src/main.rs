@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod catalog;
+mod inventory;
 
 fn main() {
     tauri::Builder::default()
@@ -8,7 +9,8 @@ fn main() {
             catalog::catalog_list,
             catalog::catalog_create,
             catalog::catalog_update,
-            catalog::catalog_delete
+            catalog::catalog_delete,
+            inventory::inventory_scan
         ])
         .run(tauri::generate_context!())
         .expect("failed to run GameForge Ultimate");

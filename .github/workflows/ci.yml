@@ -89,5 +89,8 @@ jobs:
       - name: Vérifier le catalogue SQLite
         run: cargo test --locked -p gameforge-core --target ${{ matrix.target }}
 
+      - name: Vérifier les manifestes Steam et Epic isolés
+        run: cargo test --locked -p gameforge-adapters-platform --target ${{ matrix.target }}
+
       - name: Compiler Tauri avec le frontend intégré
         run: cargo build --locked -p gameforge-desktop --target ${{ matrix.target }} --features custom-protocol

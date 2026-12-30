@@ -1,0 +1,7 @@
+"AppState"
+{
+    "appid" "12345"
+    "name" "Fixture Steam"
+    "StateFlags" "4"
+    "installdir" "SteamFixture"
+}

@@ -4,6 +4,7 @@ import {
   getCatalogStats, type CatalogGame as FixtureGame,
 } from './catalogFixtures'
 import { catalog as localCatalog, catalogError, isDesktop, type CatalogGame } from './catalog'
+import { Inventory } from './Inventory'
 import { fixtureSteamAppId, officialCoverUrl } from './officialCovers'
 
 const pages = [
@@ -104,6 +105,7 @@ export function App() {
   const [search, setSearch] = useState('')
   const [searching, setSearching] = useState(false)
   const [preview, setPreview] = useState<Preview>()
+  const [inventoryOpen, setInventoryOpen] = useState(false)
   const [dialogMode, setDialogMode] = useState<DialogMode>('details')
   const [mutationError, setMutationError] = useState('')
   const [feedback, setFeedback] = useState('')
@@ -111,6 +113,7 @@ export function App() {
   const dialog = useRef<HTMLDialogElement>(null)
   const dialogTitle = useRef<HTMLHeadingElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
+  const inventoryTrigger = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const searchInput = useRef<HTMLInputElement>(null)
   const previous = useRef(page)
@@ -143,7 +146,7 @@ export function App() {
       setPage(currentPage(initialPage))
     }
     function shortcut(event: KeyboardEvent) {
-      if (games.length && event.ctrlKey && event.key.toLowerCase() === 'k' && !dialog.current?.open) {
+      if (games.length && event.ctrlKey && event.key.toLowerCase() === 'k' && !dialog.current?.open && !inventoryOpen) {
         event.preventDefault()
         openSearch()
       }
@@ -154,7 +157,7 @@ export function App() {
       window.removeEventListener('hashchange', navigate)
       window.removeEventListener('keydown', shortcut)
     }
-  }, [initialPage, games.length])
+  }, [initialPage, games.length, inventoryOpen])
 
   useLayoutEffect(() => {
     if (previous.current !== page) {
@@ -304,6 +307,8 @@ export function App() {
         {(fixture || desktop) && <button className="outlined add"
           disabled={desktop && loadState !== 'ready'}
           onClick={event => openPreview('add', event)}>+ Ajouter jeu manuel</button>}
+        {desktop && <button className="outlined" ref={inventoryTrigger} aria-haspopup="dialog"
+          onClick={() => setInventoryOpen(true)}>Inventaire local</button>}
       </aside>
 
       <main aria-labelledby="page-title">
@@ -405,6 +410,11 @@ export function App() {
         </span>
         <span>{fixture ? 'Données de démonstration (simulées)' : desktop ? 'Catalogue local' : 'Aperçu web'}</span>
       </footer>
+
+      {inventoryOpen && <Inventory onClose={() => {
+        setInventoryOpen(false)
+        inventoryTrigger.current?.focus({ preventScroll: true })
+      }} />}
 
       <dialog ref={dialog} aria-labelledby="preview-title" onClose={onDialogClose}
         onCancel={event => { if (pending) event.preventDefault() }}>
