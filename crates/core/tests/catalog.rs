@@ -61,6 +61,8 @@ fn persists_then_edits_and_deletes_only_catalog_records() {
     drop(repo);
 
     let mut repo = CatalogRepository::open(&db).unwrap();
+    assert_eq!(repo.get(&alpha.id).unwrap(), alpha);
+    rejected(repo.get("steam://run/42"), "not_found");
     rejected(repo.create(input("Duplicate", &a)), "duplicate_path");
     rejected(
         repo.update(&alpha.id, input("Conflict", &b)),

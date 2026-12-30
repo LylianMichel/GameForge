@@ -10,6 +10,7 @@ tauri-build = { version = "2", features = [] }
 [dependencies]
 gameforge-adapters-platform = { path = "../../../crates/adapters-platform" }
 gameforge-core = { path = "../../../crates/core" }
+gameforge-launch = { path = "../../../crates/launch" }
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2", features = [] }
 uuid = { version = "1", features = ["v4"] }

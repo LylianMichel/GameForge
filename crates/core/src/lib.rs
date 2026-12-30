@@ -1,7 +1,7 @@
 mod identity;
 mod validation;
 
-use rusqlite::{params, Connection, Row, TransactionBehavior};
+use rusqlite::{params, Connection, OptionalExtension, Row, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use uuid::Uuid;
@@ -124,6 +124,18 @@ impl CatalogRepository {
         )?;
         let rows = stmt.query_map([], read_game)?;
         Ok(rows.collect::<Result<_, _>>()?)
+    }
+
+    pub fn get(&self, id: &str) -> Result<CatalogGame, CatalogError> {
+        self.db
+            .query_row(
+                "SELECT id, title, executable_path, steam_app_id, install_path, source, native_id
+                 FROM catalog_entries WHERE id = ?1",
+                [id],
+                read_game,
+            )
+            .optional()?
+            .ok_or(CatalogError::NotFound)
     }
 
     pub fn create(&mut self, input: CatalogInput) -> Result<CatalogGame, CatalogError> {

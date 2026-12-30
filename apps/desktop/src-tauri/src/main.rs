@@ -2,6 +2,7 @@
 
 mod catalog;
 mod inventory;
+mod launch;
 
 fn main() {
     tauri::Builder::default()
@@ -15,7 +16,8 @@ fn main() {
             catalog::catalog_unlink_identity,
             catalog::catalog_relocate,
             inventory::inventory_scan,
-            inventory::inventory_import
+            inventory::inventory_import,
+            launch::launch_game
         ])
         .run(tauri::generate_context!())
         .expect("failed to run GameForge Ultimate");

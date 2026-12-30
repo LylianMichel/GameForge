@@ -4,10 +4,10 @@ import {
   getCatalogStats, type CatalogGame as FixtureGame,
 } from './catalogFixtures'
 import {
-  catalog as localCatalog, catalogError, isDesktop, platformLabels,
+  catalog as localCatalog, catalogError, isDesktop, launchError, platformLabels,
   type CatalogGame, type CatalogGroup,
 } from './catalog'
-import { IdentityDetails } from './IdentityDetails'
+import { IdentityDetails, type LaunchState } from './IdentityDetails'
 import { Inventory } from './Inventory'
 import { fixtureSteamAppId, officialCoverUrl } from './officialCovers'
 
@@ -126,8 +126,10 @@ export function App() {
   const [mutationError, setMutationError] = useState('')
   const [feedback, setFeedback] = useState('')
   const [pending, setPending] = useState(false)
+  const [launchState, setLaunchState] = useState<LaunchState>()
   const [closeAfterMutation, setCloseAfterMutation] = useState(false)
   const saving = useRef(false)
+  const inventoryAfterClose = useRef(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const dialogTitle = useRef<HTMLHeadingElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -146,6 +148,7 @@ export function App() {
   const manualGame = selectedEntry?.source === 'manual' ? selectedEntry : undefined
   const adding = preview === 'add'
   const editing = adding || dialogMode === 'edit'
+  const busy = pending || launchState?.kind === 'pending'
 
   useEffect(() => {
     if (!desktop) return
@@ -234,6 +237,7 @@ export function App() {
     setDialogMode('details')
     setSelectedEntry(undefined)
     setMutationError('')
+    setLaunchState(undefined)
     setPreview(game)
   }
 
@@ -245,8 +249,45 @@ export function App() {
 
   function onDialogClose() {
     setPreview(undefined)
+    if (inventoryAfterClose.current) {
+      inventoryAfterClose.current = false
+      setInventoryOpen(true)
+      return
+    }
     const target = trigger.current?.isConnected ? trigger.current : heading.current
     target?.focus({ preventScroll: true })
+  }
+
+  function openInventoryForRepair() {
+    if (saving.current) return
+    inventoryAfterClose.current = true
+    dialog.current?.close()
+  }
+
+  async function launchGame(entryId: string) {
+    if (!desktop || saving.current) return
+    saving.current = true
+    setMutationError('')
+    setLaunchState({ entryId, kind: 'pending' })
+    try {
+      const source = await localCatalog.launch(entryId)
+      const message = source === 'manual' ? 'Processus du jeu démarré.'
+        : `Demande de lancement transmise au client ${platformLabels[source]}.`
+      setLaunchState({ entryId, kind: 'status', message })
+    } catch (error) {
+      if (error === 'cancelled') {
+        setLaunchState({ entryId, kind: 'status', message: 'Lancement annulé.' })
+      } else {
+        setLaunchState({
+          entryId,
+          kind: 'error',
+          message: launchError(error),
+          repair: error === 'invalid_target' || error === 'not_installed',
+        })
+      }
+    } finally {
+      saving.current = false
+    }
   }
 
   async function mutate(action: () => Promise<unknown>, success: string) {
@@ -501,7 +542,8 @@ export function App() {
             ) : (
               <>
                 {pending && <p role="status">Mise à jour du catalogue…</p>}
-                <IdentityDetails group={preview} groups={localGames} pending={pending}
+                <IdentityDetails group={preview} groups={localGames} pending={busy} launchState={launchState}
+                  launch={entryId => void launchGame(entryId)} openInventory={openInventoryForRepair}
                   edit={game => changeDialogMode('edit', game)}
                   remove={game => changeDialogMode('delete', game)}
                   link={(keepId, otherId) => void mutate(() => localCatalog.linkGroups(keepId, otherId), 'Jeux associés.')}
@@ -511,7 +553,7 @@ export function App() {
               </>
             )}
             {(!desktop || dialogMode === 'details' && !adding) &&
-              <button className="outlined" disabled={pending} onClick={() => dialog.current?.close()}>Fermer</button>}
+              <button className="outlined" disabled={busy} onClick={() => dialog.current?.close()}>Fermer</button>}
           </div>
         )}
       </dialog>
