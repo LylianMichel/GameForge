@@ -1,6 +1,9 @@
 use gameforge_contracts::{GameId, InstallationId};
-use gameforge_core::{CatalogError, CatalogGame, CatalogInput, CatalogRepository};
-use rusqlite::Connection;
+use gameforge_core::{
+    CatalogError, CatalogGame, CatalogInput, CatalogRepository, CatalogSource, ImportResult,
+    ImportedGame,
+};
+use rusqlite::{params, Connection};
 use std::{fs, path::Path};
 use tempfile::tempdir;
 
@@ -51,7 +54,8 @@ fn persists_then_edits_and_deletes_only_catalog_records() {
     assert_eq!(
         serde_json::to_value(&alpha).unwrap(),
         serde_json::json!({
-            "id": alpha.id, "title": "Alpha", "steamAppId": 42, "executablePath": a
+            "id": alpha.id, "title": "Alpha", "steamAppId": 42, "executablePath": a,
+            "source": "manual", "nativeId": null, "installPath": null
         })
     );
     drop(repo);
@@ -68,7 +72,7 @@ fn persists_then_edits_and_deletes_only_catalog_records() {
     assert_eq!(installation_id(&db, &edited), installation);
     assert_eq!(edited.steam_app_id, None);
     assert_eq!(edited.title, "Gamma");
-    assert_eq!(edited.executable_path, c.to_str().unwrap());
+    assert_eq!(edited.executable_path.as_deref(), c.to_str());
     repo.delete(&beta.id).unwrap();
     assert_eq!(repo.delete(&beta.id), Err(CatalogError::NotFound));
     rejected(repo.update(&beta.id, input("Absent", &b)), "not_found");
@@ -133,11 +137,172 @@ fn migration_rolls_back_on_conflict_and_refuses_newer_schema() {
         db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
             .unwrap()
     };
-    assert_eq!(version(), 1);
-    db.execute_batch("PRAGMA user_version = 2").unwrap();
+    assert_eq!(version(), 2);
+    db.execute_batch("PRAGMA user_version = 3").unwrap();
     assert!(matches!(
         CatalogRepository::open(&path),
         Err(CatalogError::Storage)
     ));
-    assert_eq!(version(), 2);
+    assert_eq!(version(), 3);
+}
+
+fn imported(native_id: &str, title: &str, path: &Path) -> ImportedGame {
+    ImportedGame {
+        native_id: native_id.to_owned(),
+        title: title.to_owned(),
+        install_path: path.to_str().unwrap().to_owned(),
+    }
+}
+
+#[test]
+fn migrates_version_one_and_keeps_manual_records_editable() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("catalog.db");
+    let executable = dir.path().join("fixture.exe");
+    fs::write(&executable, b"fixture").unwrap();
+    let db = Connection::open(&path).unwrap();
+    db.execute_batch(include_str!("../../../migrations/core/001_catalog.sql"))
+        .unwrap();
+    db.execute(
+        "INSERT INTO games (id, title, steam_app_id) VALUES ('old-game', 'alpha', 42)",
+        [],
+    )
+    .unwrap();
+    db.execute(
+        "INSERT INTO installations (id, game_id, executable_path, path_key)
+         VALUES ('old-installation', 'old-game', ?1, ?2)",
+        params![
+            executable.to_str().unwrap(),
+            executable.to_str().unwrap().to_lowercase()
+        ],
+    )
+    .unwrap();
+
+    let mut repo = CatalogRepository::open(&path).unwrap();
+    assert_eq!(
+        db.pragma_query_value(None, "user_version", |row| row.get::<_, i64>(0))
+            .unwrap(),
+        2
+    );
+    let manual = repo.list().unwrap().pop().unwrap();
+    assert_eq!(manual.id, "old-game");
+    assert_eq!(manual.source, CatalogSource::Manual);
+    assert_eq!(manual.native_id, None);
+    assert_eq!(manual.install_path, None);
+    assert_eq!(manual.steam_app_id, Some(42));
+    assert_eq!(manual.executable_path.as_deref(), executable.to_str());
+
+    repo.import(CatalogSource::Steam, &[imported("42", "Alpha", dir.path())])
+        .unwrap();
+    let rows = repo.list().unwrap();
+    assert_eq!(rows.len(), 2);
+    let mut ids = rows.iter().map(|row| row.id.as_str());
+    assert!(ids.next().unwrap() < ids.next().unwrap());
+    assert!(rows.contains(&manual));
+    let steam = rows.into_iter().find(|row| row.id != manual.id).unwrap();
+    assert_eq!(
+        serde_json::to_value(&steam).unwrap(),
+        serde_json::json!({
+            "id": steam.id, "title": "Alpha", "steamAppId": 42, "executablePath": null,
+            "source": "steam", "nativeId": "42", "installPath": dir.path()
+        })
+    );
+    rejected(
+        repo.update(&steam.id, input("Cannot edit import", &executable)),
+        "not_found",
+    );
+    let edited = repo
+        .update(&manual.id, input("Updated", &executable))
+        .unwrap();
+    let original_installation_id: String = db
+        .query_row(
+            "SELECT id FROM installations WHERE game_id = ?1",
+            [&manual.id],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(original_installation_id, "old-installation");
+    repo.delete(&steam.id).unwrap();
+    assert_eq!(repo.delete(&steam.id), Err(CatalogError::NotFound));
+    assert!(repo.list().unwrap() == [edited]);
+    assert_eq!(fs::read(&executable).unwrap(), b"fixture");
+}
+
+#[test]
+fn imports_once_per_source_native_id_and_install_path() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("catalog.db");
+    let first_install = dir.path().join("first");
+    let second_install = dir.path().join("second");
+    let mut repo = CatalogRepository::open(&path).unwrap();
+    let first = repo
+        .import(
+            CatalogSource::Steam,
+            &[
+                imported("42", "First title", &first_install),
+                imported("42", "Duplicate title", &first_install),
+                imported("42", "Other installation", &second_install),
+            ],
+        )
+        .unwrap();
+    assert_eq!(first.added, 2);
+    assert_eq!(first.already_present, 1);
+    assert_eq!(
+        serde_json::to_value(&first).unwrap(),
+        serde_json::json!({"added": 2, "alreadyPresent": 1})
+    );
+    let original = repo.list().unwrap();
+    drop(repo);
+
+    let mut repo = CatalogRepository::open(&path).unwrap();
+    assert_eq!(
+        repo.import(
+            CatalogSource::Steam,
+            &[
+                imported("42", "Repeat", &first_install),
+                imported("42", "Repeat", &second_install),
+            ],
+        ),
+        Ok(ImportResult {
+            added: 0,
+            already_present: 2,
+        })
+    );
+    assert!(repo.list().unwrap() == original);
+
+    repo.import(
+        CatalogSource::Epic,
+        &[imported("42", "Epic", &first_install)],
+    )
+    .unwrap();
+    let rows = repo.list().unwrap();
+    assert_eq!(rows.len(), 3);
+    assert_eq!(rows[0].source, CatalogSource::Epic);
+    assert_eq!(rows[0].steam_app_id, None);
+    assert_eq!(rows[0].native_id.as_deref(), Some("42"));
+    assert_eq!(rows[0].executable_path, None);
+}
+
+#[test]
+fn rolls_back_import_if_any_record_is_invalid() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("catalog.db");
+    let mut repo = CatalogRepository::open(&path).unwrap();
+    repo.import(
+        CatalogSource::Steam,
+        &[imported("1", "Existing", dir.path())],
+    )
+    .unwrap();
+    let before = repo.list().unwrap();
+    assert_eq!(
+        repo.import(
+            CatalogSource::Steam,
+            &[
+                imported("2", "New", dir.path()),
+                imported("4294967296", "Invalid Steam ID", dir.path()),
+            ],
+        ),
+        Err(CatalogError::InvalidSteamAppId)
+    );
+    assert!(repo.list().unwrap() == before);
 }

@@ -6,8 +6,14 @@ export interface CatalogInput {
   steamAppId: number | null
 }
 
-export interface CatalogGame extends CatalogInput {
+export interface CatalogGame {
   id: string
+  title: string
+  steamAppId: number | null
+  executablePath: string | null
+  installPath: string | null
+  source: 'manual' | 'steam' | 'epic'
+  nativeId: string | null
 }
 
 export const isDesktop = isTauri
